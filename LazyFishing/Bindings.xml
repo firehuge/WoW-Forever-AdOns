@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="LAZYFISHING_TOGGLE" header="LAZYFISHING" category="ADDONS">
+        LazyFishing_Toggle()
+    </Binding>
+    <Binding name="LAZYFISHING_ACTION" category="ADDONS">
+        LazyFishing_Action()
+    </Binding>
+</Bindings>
