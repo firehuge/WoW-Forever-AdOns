@@ -94,7 +94,7 @@ function ns.FindBagItemLocation(itemID)
 end
 
 local function PlayerCanUsePole(pole, skillLevel)
-    local playerLevel = UnitLevel("player") or 1
+    local playerLevel = ns.Safe(UnitLevel("player")) or 1
     if pole.reqLevel and playerLevel < pole.reqLevel then
         return false
     end
@@ -170,17 +170,54 @@ function ns.SaveCombatGear()
     db.savedGear = {
         mainHand = main,
         offHand = GetEquipped(ns.SLOT_OFFHAND),
+        ranged = GetEquipped(ns.SLOT_RANGED),
         head = GetEquipped(ns.SLOT_HEAD),
         hands = GetEquipped(ns.SLOT_HANDS),
         feet = GetEquipped(ns.SLOT_FEET),
     }
 end
 
+local function BagInventoryID(bag)
+    if C_Container and C_Container.ContainerIDToInventoryID then
+        return C_Container.ContainerIDToInventoryID(bag)
+    end
+    return (CONTAINER_BAG_OFFSET or 19) + bag
+end
+
+local function UnequipSlot(slot)
+    if not GetInventoryItemID("player", slot) then
+        return true
+    end
+    ClearCursor()
+    PickupInventoryItem(slot)
+    if CursorHasItem and CursorHasItem() then
+        PutItemInBackpack()
+    end
+    if CursorHasItem and CursorHasItem() then
+        for bag = 1, BAG_LAST do
+            PutItemInBag(BagInventoryID(bag))
+            if not (CursorHasItem and CursorHasItem()) then
+                break
+            end
+        end
+    end
+    if CursorHasItem and CursorHasItem() then
+        ClearCursor()
+        ns.Print("Bags are full; could not unequip a saved slot.")
+        return false
+    end
+    ClearCursor()
+    return GetInventoryItemID("player", slot) == nil
+end
+
 local function EquipSavedSlot(saved, slot)
+    local currentID = GetInventoryItemID("player", slot)
     if not saved or not (saved.link or saved.id) then
+        if currentID then
+            UnequipSlot(slot)
+        end
         return
     end
-    local currentID = GetInventoryItemID("player", slot)
     if currentID and saved.id and currentID == saved.id then
         return
     end
@@ -208,22 +245,35 @@ function ns.EquipFishingGear()
         return
     end
 
-    ForEachBagItem(function(_, _, info)
+    local bestWear = {}
+    ForEachBagItem(function(bag, slot, info)
         local hat = ns.FISHING_HAT_IDS[info.itemID]
         if hat then
-            local current = GetInventoryItemID("player", ns.SLOT_HEAD)
-            if current ~= info.itemID then
-                C_Item.EquipItemByName(info.hyperlink or info.itemID, ns.SLOT_HEAD)
-            end
+            bestWear[ns.SLOT_HEAD] = { id = info.itemID, link = info.hyperlink, bonus = hat.bonus }
         end
         local boots = ns.FISHING_BOOT_IDS[info.itemID]
         if boots then
-            local current = GetInventoryItemID("player", ns.SLOT_FEET)
-            if current ~= info.itemID then
-                C_Item.EquipItemByName(info.hyperlink or info.itemID, ns.SLOT_FEET)
+            bestWear[ns.SLOT_FEET] = { id = info.itemID, link = info.hyperlink, bonus = boots.bonus }
+        end
+
+        local _, _, _, equipLoc = ItemInstant(info.hyperlink or info.itemID)
+        local wearSlot = equipLoc and ns.FISHING_WEAR_SLOTS[equipLoc]
+        if wearSlot then
+            local bonus = ParseTooltipBonusAndSkill(bag, slot)
+            if bonus and bonus > 0 then
+                local current = bestWear[wearSlot]
+                if not current or bonus > (current.bonus or 0) then
+                    bestWear[wearSlot] = { id = info.itemID, link = info.hyperlink, bonus = bonus }
+                end
             end
         end
     end)
+
+    for slot, pick in pairs(bestWear) do
+        if GetInventoryItemID("player", slot) ~= pick.id then
+            C_Item.EquipItemByName(pick.link or pick.id, slot)
+        end
+    end
 end
 
 function ns.RestoreCombatGear()
@@ -239,6 +289,7 @@ function ns.RestoreCombatGear()
     -- Main-hand first so a 2H weapon can replace the pole, then off-hand/shield.
     EquipSavedSlot(saved.mainHand, ns.SLOT_MAINHAND)
     EquipSavedSlot(saved.offHand, ns.SLOT_OFFHAND)
+    EquipSavedSlot(saved.ranged, ns.SLOT_RANGED)
     EquipSavedSlot(saved.head, ns.SLOT_HEAD)
     EquipSavedSlot(saved.hands, ns.SLOT_HANDS)
     EquipSavedSlot(saved.feet, ns.SLOT_FEET)
@@ -252,6 +303,7 @@ function ns.RestoreCombatGear()
         if currentMain and ns.IsFishingPole(currentMain) and saved.mainHand then
             EquipSavedSlot(saved.mainHand, ns.SLOT_MAINHAND)
             EquipSavedSlot(saved.offHand, ns.SLOT_OFFHAND)
+            EquipSavedSlot(saved.ranged, ns.SLOT_RANGED)
         end
         currentMain = GetInventoryItemID("player", ns.SLOT_MAINHAND)
         if not (currentMain and ns.IsFishingPole(currentMain) and saved.mainHand) then

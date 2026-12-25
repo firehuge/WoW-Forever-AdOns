@@ -1,6 +1,6 @@
 # LazyFishing
 
-One-button fishing for **World of Warcraft: Forever** (1.60.1, Interface 16001).
+True 1-button fishing for **World of Warcraft: Forever** (1.60.1, Interface 16001).
 
 LazyFishing is a quality-of-life helper. You still press a key to cast and again when the bobber splashes. It does not automate catching.
 
@@ -20,17 +20,17 @@ LazyFishing is a quality-of-life helper. You still press a key to cast and again
 
 First `/fish`:
 
-- Saves your current main-hand and off-hand (and optional fishing hat/boots slots) in `LazyFishingDB`
+- Saves your current main-hand, off-hand, and ranged weapons, plus any hat, gloves, or boots that will be swapped
 - Never overwrites those saved combat weapons with a fishing pole
 - Equips the best usable fishing pole in your bags
-- Turns on Auto Loot and Soft Target Interact so the bobber is easy to reel
+- Turns on Auto Loot and Soft Target Interact (`SoftTargetInteract = 3`, `SoftTargetIconGameObject = 1`) so the bobber is easy to reel
 - Optionally boosts splash sound by raising SFX and lowering music/ambience
 - Shows the compact Fishing Bar
 
 Second `/fish`:
 
 - Clears the Fishing Key override so Spacebar jumps again
-- Re-equips the exact saved combat weapons
+- Re-equips the exact saved combat weapons and gear
 - Restores the CVars and sound settings that were active before Fishing Mode
 
 If you toggle during combat, gear, CVar, and binding changes wait until combat ends.
@@ -48,17 +48,30 @@ Shift+Space still jumps while Spacebar is the Fishing Key. You can also rebind f
 
 ## Fishing Bar
 
-The compact bar shows Fishing rank and skill, live cast status, and the current Fishing Key. The red **X** turns `/fish` off. Drag the bar to move it.
+The compact bar shows when Fishing Mode is on:
 
-Five icon buttons sit under the bar:
+- Fishing Mode toggle
+- Equipped pole name
+- Active lure and remaining timer
+- Current Fishing skill and bonus
+- 1-button keybind display/setter (`SPACE` by default)
+- Toggles for Auto-Lure, Double Right-Click, and Focus Splash Sound
+- Session catches and duration
 
-- **Pole / Gear** — equipped pole, saved combat weapons, swap or restore
-- **Lures** — left-click applies the chosen lure; right-click opens Auto-Lure and lure choice
-- **Campfire / Cooking** — drops Basic Campfire if known, or opens Cooking
-- **Session Tracker** — catches, catch breakdown, session duration, and bag fish vendor/AH value
-- **Settings** — Auto-Lure, Double Right-Click, Focus Splash Sound, Auto-Loot, Rebind Key, Reset Position
+Drag the bar to move it. The red **X** turns `/fish` off. Extra dock buttons open gear, lure, campfire/cooking, session value, and settings popovers.
 
-Preferences persist in SavedVariables.
+Preferences persist in `LazyFishingDB`.
+
+## WowUp.io
+
+1. Select **World of Warcraft: Forever** in WowUp.
+2. Open **Get Addons → Install from URL**.
+3. Paste `https://github.com/firehuge/WoW-Forever-AdOns`.
+4. Import and install. Later GitHub releases update the addon automatically.
+
+You can also paste the permanent zip link:
+
+`https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyFishing-forever.zip`
 
 ## Manual install
 

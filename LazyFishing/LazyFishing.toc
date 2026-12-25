@@ -7,6 +7,8 @@
 ## IconTexture: Interface\Icons\Trade_Fishing
 ## Category: Professions
 ## DefaultState: enabled
+## AllowLoadGameType: forever
+## ExcludeLoadGameType: standard, classic
 
 Data.lua
 Core.lua

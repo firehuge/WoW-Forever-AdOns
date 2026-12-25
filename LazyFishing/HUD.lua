@@ -88,8 +88,8 @@ function ns.CreateBar()
         return
     end
 
-    bar = CreateFrame("Frame", "LazyFishingBar", UIParent)
-    bar:SetSize(368, 98)
+    bar = CreateFrame("Frame", "LazyFishingBar", UIParent, "BackdropTemplate")
+    bar:SetSize(438, 156)
     bar:SetFrameStrata("MEDIUM")
     bar:SetClampedToScreen(true)
     bar:SetMovable(true)
@@ -104,14 +104,14 @@ function ns.CreateBar()
     bar:Hide()
 
     local main = CreateFrame("Frame", "LazyFishingMainBar", bar, "BackdropTemplate")
-    main:SetSize(368, 56)
+    main:SetSize(438, 114)
     main:SetPoint("TOP", bar, "TOP", 0, 0)
     ApplyBackdrop(main, NAVY, GOLD, 2)
     bar.main = main
 
     local iconFrame = CreateFrame("Frame", nil, main, "BackdropTemplate")
     iconFrame:SetSize(42, 42)
-    iconFrame:SetPoint("LEFT", main, "LEFT", 7, 0)
+    iconFrame:SetPoint("TOPLEFT", main, "TOPLEFT", 7, -8)
     ApplyBackdrop(iconFrame, { 0.02, 0.05, 0.08, 1 }, GOLD, 1)
 
     local icon = iconFrame:CreateTexture(nil, "ARTWORK")
@@ -121,21 +121,82 @@ function ns.CreateBar()
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     bar.fishingIcon = icon
 
+    local modeButton = CreateFrame("Button", "LazyFishingModeButton", main, "BackdropTemplate")
+    modeButton:SetSize(78, 20)
+    modeButton:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -2)
+    ApplyBackdrop(modeButton, TEAL, { 0.35, 0.55, 0.62, 1 }, 1)
+    local modeText = MakeLabel(modeButton, "GameFontHighlightSmall", "CENTER")
+    modeText:SetPoint("CENTER")
+    modeText:SetText("Mode: ON")
+    bar.modeButton = modeButton
+    bar.modeText = modeText
+    modeButton:SetScript("OnClick", function()
+        ns.ToggleFishingMode()
+    end)
+
     local skillText = MakeLabel(main, "GameFontNormal")
-    skillText:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -4)
+    skillText:SetPoint("LEFT", modeButton, "RIGHT", 8, 0)
     skillText:SetPoint("RIGHT", main, "RIGHT", -92, 0)
     skillText:SetTextColor(GOLD_SOFT[1], GOLD_SOFT[2], GOLD_SOFT[3])
     bar.skillText = skillText
 
+    local poleText = MakeLabel(main, "GameFontHighlightSmall")
+    poleText:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -24)
+    poleText:SetPoint("RIGHT", main, "RIGHT", -92, 0)
+    bar.poleText = poleText
+
+    local lureText = MakeLabel(main, "GameFontHighlightSmall")
+    lureText:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -40)
+    lureText:SetPoint("RIGHT", main, "RIGHT", -10, 0)
+    bar.lureText = lureText
+
     local statusText = MakeLabel(main, "GameFontHighlightSmall")
-    statusText:SetPoint("TOPLEFT", skillText, "BOTTOMLEFT", 0, -4)
-    statusText:SetPoint("RIGHT", main, "RIGHT", -92, 0)
+    statusText:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -56)
+    statusText:SetPoint("RIGHT", main, "RIGHT", -10, 0)
     statusText:SetTextColor(0.40, 0.86, 0.42)
     bar.statusText = statusText
 
+    local function MakeToggle(name, label, x)
+        local button = CreateFrame("Button", name, main, "BackdropTemplate")
+        button:SetSize(86, 18)
+        button:SetPoint("BOTTOMLEFT", main, "BOTTOMLEFT", x, 8)
+        ApplyBackdrop(button, TEAL, { 0.35, 0.55, 0.62, 1 }, 1)
+        local text = MakeLabel(button, "GameFontHighlightSmall", "CENTER")
+        text:SetPoint("CENTER")
+        text:SetText(label)
+        button.label = text
+        return button
+    end
+
+    local lureToggle = MakeToggle("LazyFishingAutoLureToggle", "Auto-Lure", 8)
+    lureToggle:SetScript("OnClick", function()
+        LazyFishingDB.autoLure = not LazyFishingDB.autoLure
+        ns.RefreshSecureAction()
+        ns.UpdateBar()
+    end)
+    bar.lureToggle = lureToggle
+
+    local dblToggle = MakeToggle("LazyFishingDblClickToggle", "Dbl-RClick", 98)
+    dblToggle:SetScript("OnClick", function()
+        LazyFishingDB.doubleRightClick = not LazyFishingDB.doubleRightClick
+        ns.UpdateBar()
+    end)
+    bar.dblToggle = dblToggle
+
+    local splashToggle = MakeToggle("LazyFishingSplashToggle", "Splash SFX", 188)
+    splashToggle:SetScript("OnClick", function()
+        ns.SetFocusSplashSound(not LazyFishingDB.focusSplashSound)
+        ns.UpdateBar()
+    end)
+    bar.splashToggle = splashToggle
+
+    local statsText = MakeLabel(main, "GameFontHighlightSmall", "RIGHT")
+    statsText:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", -10, 10)
+    bar.statsText = statsText
+
     local keybindButton = CreateFrame("Button", "LazyFishingKeybindPill", main, "BackdropTemplate")
     keybindButton:SetSize(62, 24)
-    keybindButton:SetPoint("RIGHT", main, "RIGHT", -10, -2)
+    keybindButton:SetPoint("TOPRIGHT", main, "TOPRIGHT", -18, -8)
     ApplyBackdrop(keybindButton, TEAL, { 0.35, 0.55, 0.62, 1 }, 1)
     local keybindText = MakeLabel(keybindButton, "GameFontHighlightSmall", "CENTER")
     keybindText:SetPoint("CENTER")
@@ -323,15 +384,47 @@ function ns.UpdateBar()
     end
     bar.skillText:SetText(skillLine)
     bar.statusText:SetText(GetStatusText())
+    bar.modeText:SetText((ns.channeling or ns.IsFishingChannel()) and "Reeling" or "Mode: ON")
+    bar.poleText:SetText("Pole: " .. ns.GetEquippedPoleName())
+
+    local lureInfo = ns.GetActiveLureInfo()
+    if lureInfo then
+        local remain = math.floor(((lureInfo.remainingTimeMs or 0) / 1000) + 0.5)
+        local lureName = "Active lure"
+        local chosen = ns.GetChosenLure()
+        if chosen then
+            lureName = chosen.name
+        end
+        bar.lureText:SetText(string.format("Lure: %s  %s", lureName, ns.FormatDuration(remain)))
+        bar.lureBadge:SetText(ns.FormatDuration(remain))
+    else
+        local chosen = ns.GetChosenLure()
+        if chosen then
+            bar.lureText:SetText("Lure: none  (next: " .. chosen.name .. ")")
+        else
+            bar.lureText:SetText("Lure: none")
+        end
+        bar.lureBadge:SetText("")
+    end
+
+    local function PaintToggle(button, on, onLabel, offLabel)
+        button.label:SetText(on and onLabel or offLabel)
+        if on then
+            button:SetBackdropColor(0.10, 0.32, 0.22, 0.96)
+        else
+            button:SetBackdropColor(0.28, 0.12, 0.12, 0.96)
+        end
+    end
+    PaintToggle(bar.lureToggle, LazyFishingDB.autoLure, "Auto-Lure", "Lure: Off")
+    PaintToggle(bar.dblToggle, LazyFishingDB.doubleRightClick, "Dbl-RClick", "RClick: Off")
+    PaintToggle(bar.splashToggle, LazyFishingDB.focusSplashSound, "Splash SFX", "SFX: Off")
+    bar.statsText:SetText(string.format("Catches %d   %s", LazyFishingDB.sessionCatches or 0, ns.FormatDuration(ns.GetSessionDuration())))
 
     if not ns.IsListeningForKey() then
         ns.SetKeybindButtonLabel(ns.FormatKeybind(LazyFishingDB.keybind))
     end
 
-    local lureInfo = ns.GetActiveLureInfo()
     if lureInfo then
-        local remain = math.floor(((lureInfo.remainingTimeMs or 0) / 1000) + 0.5)
-        bar.lureBadge:SetText(ns.FormatDuration(remain))
         local icon = lureInfo.enchantIconID
         if icon then
             bar.dockButtons.lure.icon:SetTexture(icon)
@@ -339,7 +432,6 @@ function ns.UpdateBar()
             bar.dockButtons.lure.icon:SetTexture("Interface\\Icons\\INV_Misc_Orb_03")
         end
     else
-        bar.lureBadge:SetText("")
         bar.dockButtons.lure.icon:SetTexture("Interface\\Icons\\INV_Misc_Orb_03")
     end
 
