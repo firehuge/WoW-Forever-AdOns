@@ -19,6 +19,8 @@ local defaults = {
   locked = false,
   autoHide = false,
   queueEnabled = true,
+  minimap = true,
+  minimapAngle = 150,
   point = "CENTER",
   relativePoint = "CENTER",
   xOfs = 0,
@@ -112,6 +114,8 @@ function LGI:PrintHelp()
   self:Print("/lgi queue  — toggle the passive Whisper Queue")
   self:Print("/lgi lock  — lock or unlock dragging")
   self:Print("/lgi autohide  — toggle auto-hide when you cannot invite")
+  self:Print("/lgi minimap  — show or hide the minimap button")
+  self:Print("/lgi minimap reset  — restore the default minimap rim position")
   self:Print("/lgi help  — show this help")
   self:Print("Click a player, click Invite, then Ctrl+C → Enter → Ctrl+V → Enter.")
   self:Print("WoW Forever blocks addon guild invites. LazyGuildInvite never sends them.")
@@ -138,6 +142,8 @@ function LGI:HandleSlash(msg)
     self.db.autoHide = not self.db.autoHide
     self:Print("Auto-hide is now " .. (self.db.autoHide and "on" or "off") .. ".")
     self:RefreshButton()
+  elseif lowered == "minimap" then
+    self:HandleMinimapCommand(rest)
   elseif lowered == "show" then
     self.db.shown = true
     self:RefreshButton()
@@ -177,6 +183,9 @@ function LGI:OnEvent(event, ...)
     self:RegisterHooks()
     self:RegisterMenus()
     self:StartThrottleTicker()
+    if self.UpdateMinimap then
+      self:UpdateMinimap()
+    end
     self.eventFrame:UnregisterEvent("ADDON_LOADED")
   elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
     self:RefreshButton()

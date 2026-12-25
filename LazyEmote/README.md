@@ -14,8 +14,12 @@ LazyEmote fires official `DoEmote(token)` emotes on a single click. The animatio
 | `/le toggle` | Show or hide the compact bar |
 | `/le lock` | Lock dragging |
 | `/le unlock` | Unlock dragging |
+| `/le minimap` | Show or hide the minimap button |
+| `/le minimap reset` | Restore the default minimap rim position |
 | `/le reset` | Reset position, lock, and the 4 favorite slots |
 | `/le help` | Show command help |
+
+The circular minimap button sits on the minimap rim. Left-click opens or closes the Emote Browser. Right-click shows or hides the 4-favorite compact bar. Drag the button around the rim to reposition it.
 
 ## Compact bar
 

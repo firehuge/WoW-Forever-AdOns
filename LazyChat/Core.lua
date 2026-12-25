@@ -13,6 +13,8 @@ ns.DEFAULTS = {
     locked = true,
     useDefaultAnchor = true,
     scale = 1,
+    minimap = true,
+    minimapAngle = 125,
     showOfficer = false,
     buttons = {
         say = true,
@@ -109,6 +111,9 @@ local function OnAddonLoaded(name)
     ns.CreateBar()
     ns.CreateOptions()
     ns.RegisterSlash()
+    if ns.UpdateMinimap then
+        ns.UpdateMinimap()
+    end
     ns.HookChatActivity()
     ns.RefreshChannels()
     ns.RefreshBar()

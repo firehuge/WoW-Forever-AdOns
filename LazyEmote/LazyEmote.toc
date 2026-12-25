@@ -12,4 +12,5 @@
 Data.lua
 Core.lua
 UI.lua
+Minimap.lua
 Slash.lua

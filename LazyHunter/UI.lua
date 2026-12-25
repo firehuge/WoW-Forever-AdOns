@@ -63,24 +63,6 @@ local function RestoreFramePosition()
     end
 end
 
-local function SaveButtonPosition()
-    if not ui.button then
-        return
-    end
-    local point, _, relPoint, x, y = ui.button:GetPoint(1)
-    LazyHunterDB.buttonPoint = { point, nil, relPoint, x, y }
-end
-
-local function RestoreButtonPosition()
-    local point = LazyHunterDB.buttonPoint
-    ui.button:ClearAllPoints()
-    if point and point[1] then
-        ui.button:SetPoint(point[1], UIParent, point[3] or point[1], point[4] or 220, point[5] or 40)
-    else
-        ui.button:SetPoint("CENTER", UIParent, "CENTER", 220, 40)
-    end
-end
-
 local function MakeButton(parent, text, width, height)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width or 90, height or 22)
@@ -576,31 +558,26 @@ function ns.ToggleDashboard()
 end
 
 function ns.RefreshButton()
-    if not ui.button or not LazyHunterDB then
-        return
-    end
-    if LazyHunterDB.buttonShown == false then
-        ui.button:Hide()
-    else
-        ui.button:Show()
+    if ns.UpdateMinimap then
+        ns.UpdateMinimap()
     end
 end
 
 function ns.ResetUI()
     LazyHunterDB.framePoint = { "CENTER", nil, "CENTER", 0, 40 }
     LazyHunterDB.frameSize = { 760, 540 }
-    LazyHunterDB.buttonPoint = { "CENTER", nil, "CENTER", 220, 40 }
     LazyHunterDB.autoBracket = true
     LazyHunterDB.selectedBracket = ns.GetBracketForLevel(ns.GetPlayerLevel())
     LazyHunterDB.activeTab = "gear"
     LazyHunterDB.shown = true
     LazyHunterDB.buttonShown = true
+    LazyHunterDB.minimap = true
     if ui.frame then
         RestoreFramePosition()
         ui.frame:SetSize(760, 540)
     end
-    if ui.button then
-        RestoreButtonPosition()
+    if ns.ResetMinimap then
+        ns.ResetMinimap()
     end
     ns.ShowDashboard()
     ns.Print("Dashboard position, size, and bracket view reset.")
@@ -736,38 +713,5 @@ function ns.CreateUI()
         ns.RefreshUI()
     end)
 
-    local button = CreateFrame("Button", "LazyHunterToggleButton", UIParent, "BackdropTemplate")
-    button:SetSize(36, 36)
-    button:SetFrameStrata("MEDIUM")
-    button:SetClampedToScreen(true)
-    button:SetMovable(true)
-    button:EnableMouse(true)
-    button:RegisterForDrag("LeftButton")
-    button:RegisterForClicks("LeftButtonUp")
-    ApplyBackdrop(button, NAVY, GOLD, 2)
-    local lh = MakeLabel(button, "GameFontNormal", "CENTER")
-    lh:SetPoint("CENTER")
-    lh:SetText("LH")
-    lh:SetTextColor(GOLD_SOFT[1], GOLD_SOFT[2], GOLD_SOFT[3])
-    button:SetScript("OnDragStart", button.StartMoving)
-    button:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        SaveButtonPosition()
-    end)
-    button:SetScript("OnClick", function()
-        ns.ToggleDashboard()
-    end)
-    button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("LazyHunter", GOLD_SOFT[1], GOLD_SOFT[2], GOLD_SOFT[3])
-        GameTooltip:AddLine("Click to open or close the Hunter dashboard.", 0.85, 0.88, 0.90, true)
-        GameTooltip:AddLine("Drag to move. /lh reset restores the default position.", 0.7, 0.74, 0.78, true)
-        GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    ui.button = button
-    RestoreButtonPosition()
     RestoreFramePosition()
 end

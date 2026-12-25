@@ -48,7 +48,11 @@ Press **Escape** or click outside the Copy Box to dismiss it.
 | `/lgi queue` | Toggle the passive Whisper Queue |
 | `/lgi lock` | Lock or unlock dragging |
 | `/lgi autohide` | Toggle auto-hide when you cannot invite |
+| `/lgi minimap` | Show or hide the minimap button |
+| `/lgi minimap reset` | Restore the default minimap rim position |
 | `/lgi help` | Print this help |
+
+The circular minimap button sits on the minimap rim. Left-click shows or hides the red Invite button. Right-click toggles the Whisper Queue. Drag the button around the rim to reposition it.
 
 ## Install with WowUp.io
 

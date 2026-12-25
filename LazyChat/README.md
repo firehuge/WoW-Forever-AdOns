@@ -15,7 +15,11 @@ LazyChat sits directly above the default **General** and **Combat Log** tabs. Cl
 | `/lc reset` | Snap the bar back above General and Combat Log |
 | `/lc hide` | Hide the bar |
 | `/lc show` | Show the bar |
+| `/lc minimap` | Show or hide the minimap button |
+| `/lc minimap reset` | Restore the default minimap rim position |
 | `/lc help` | Show command help |
+
+The circular minimap button sits on the minimap rim. Left-click opens or closes the options popover. Right-click shows or hides the chat tab bar. Drag the button around the rim to reposition it.
 
 Right-click any LazyChat button to open the same options popover. From there you can show or hide individual buttons, always show Officer, change scale, and lock, unlock, or reset the bar.
 

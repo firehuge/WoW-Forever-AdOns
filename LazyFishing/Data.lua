@@ -73,6 +73,9 @@ ns.COOKING_SKILL_LINE_FALLBACK = 185
 
 ns.DEFAULTS = {
     fishingMode = false,
+    hudShown = true,
+    minimap = true,
+    minimapAngle = 175,
     autoLure = true,
     autoLoot = true,
     doubleRightClick = true,

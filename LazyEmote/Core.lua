@@ -10,6 +10,8 @@ ns.DEFAULTS = {
     shown = true,
     locked = false,
     expanded = false,
+    minimap = true,
+    minimapAngle = 250,
     favorites = { "WAVE", "DANCE", "CHEER", "KISS" },
     point = { "CENTER", nil, "CENTER", 0, -180 },
     replaceIndex = 1,
@@ -253,6 +255,9 @@ local function OnAddonLoaded(name)
     ns.NormalizeFavorites()
     ns.CreateUI()
     ns.RegisterSlash()
+    if ns.UpdateMinimap then
+        ns.UpdateMinimap()
+    end
     ns.ApplyLock()
     if LazyEmoteDB.shown then
         ns.ShowBar()

@@ -363,6 +363,32 @@ function ns.ShowBar()
     end)
 end
 
+function ns.ToggleHUDOrSettings()
+    ns.CreateBar()
+    if LazyFishingDB and LazyFishingDB.fishingMode then
+        if LazyFishingDB.hudShown ~= false and bar and bar:IsShown() then
+            LazyFishingDB.hudShown = false
+            ns.HideBar()
+            ns.Print("Fishing HUD hidden.")
+        else
+            LazyFishingDB.hudShown = true
+            ns.ShowBar()
+            ns.Print("Fishing HUD shown.")
+        end
+        return
+    end
+    if Settings and Settings.OpenToCategory then
+        local opened = pcall(Settings.OpenToCategory, "LazyFishing")
+        if opened then
+            return
+        end
+    end
+    ns.ShowBar()
+    if ns.TogglePopover then
+        ns.TogglePopover("settings")
+    end
+end
+
 function ns.HideBar()
     if ticker then
         ticker:Cancel()
@@ -378,6 +404,7 @@ end
 
 function ns.ResetBar()
     LazyFishingDB.barPoint = { "CENTER", nil, "CENTER", 0, -180 }
+    LazyFishingDB.hudShown = true
     LazyFishingDB.keybind = "SPACE"
     LazyFishingDB.autoLure = true
     LazyFishingDB.autoLoot = true
