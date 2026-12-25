@@ -31,7 +31,7 @@ New-player Hunter companion that watches your level, faction, gear, bags, ammo, 
 
 **Slash commands:** `/lh`, `/lazyhunter` (show/hide dashboard); `/lh show`, `/lh hide`, `/lh auto`, `/lh button`, `/lh minimap`, `/lh minimap reset`, `/lh reset`, `/lh help`.
 
-**Minimap button** (forest green crosshair): left-click opens or closes the dashboard; right-click opens **Gear & BiS** and refreshes the scan; drag to move it around the rim.
+**Minimap button** (black circle with bold red LH initials): left-click opens or closes the dashboard; right-click opens **Gear & BiS** and refreshes the scan; drag to move it around the rim.
 
 Repo and full README: [github.com/firehuge/LazyHunter](https://github.com/firehuge/LazyHunter)
 
@@ -41,7 +41,7 @@ One-button fishing helper. You still press a key to cast and again to reel; it d
 
 **Slash commands:** `/fish`, `/lazyfish`, `/lf` (toggle Fishing Mode); `/fish on`, `/fish off`, `/fish bind`, `/fish lure`, `/fish minimap`, `/fish minimap reset`, `/fish reset`, `/fish help`.
 
-**Minimap button** (ocean blue fish): left-click toggles Fishing Mode; right-click shows or hides the Fishing HUD while Fishing Mode is on, or opens settings when it is off; drag to move it around the rim.
+**Minimap button** (black circle with bold red LF initials): left-click toggles Fishing Mode; right-click shows or hides the Fishing HUD while Fishing Mode is on, or opens settings when it is off; drag to move it around the rim.
 
 Repo and full README: [github.com/firehuge/LazyFishing](https://github.com/firehuge/LazyFishing)
 
@@ -61,7 +61,7 @@ Compact chat-tab bar directly above the default **General** and **Combat Log** t
 
 **Slash commands:** `/lc`, `/lazychat`, `/chatbar` (open options); `/lc options`, `/lc lock`, `/lc unlock`, `/lc reset`, `/lc hide`, `/lc show`, `/lc minimap`, `/lc minimap reset`, `/lc help`.
 
-**Minimap button** (royal indigo speech bubble): left-click opens or closes the options popover; right-click shows or hides the chat tab bar; drag to move it around the rim.
+**Minimap button** (black circle with bold red LC initials): left-click opens or closes the options popover; right-click shows or hides the chat tab bar; drag to move it around the rim.
 
 Repo and full README: [github.com/firehuge/LazyChat](https://github.com/firehuge/LazyChat)
 
@@ -71,7 +71,7 @@ Compact bar with four favorite emotes plus a searchable browser of official `DoE
 
 **Slash commands:** `/le`, `/lazyemote`, `/emotes` (show bar and toggle browser); `/le show`, `/le hide`, `/le toggle`, `/le lock`, `/le unlock`, `/le minimap`, `/le minimap reset`, `/le reset`, `/le help`.
 
-**Minimap button** (burgundy star): left-click opens or closes the Emote Browser; right-click shows or hides the 4-favorite compact bar; drag to move it around the rim.
+**Minimap button** (black circle with bold red LE initials): left-click opens or closes the Emote Browser; right-click shows or hides the 4-favorite compact bar; drag to move it around the rim.
 
 Repo and full README: [github.com/firehuge/LazyEmote](https://github.com/firehuge/LazyEmote)
 
