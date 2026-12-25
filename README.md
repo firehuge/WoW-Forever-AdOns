@@ -2,48 +2,46 @@
 
 World of Warcraft: Forever addons for the `_forever_` client (game version 1.60.1, Interface 16001). Forever uses Classic Azeroth content on the Mainline client engine.
 
-Each addon lives in its own sibling folder so this repository can hold more addons later.
+Each addon has its own WowUp `.zip` link, so you can install only the addon you want.
 
-## Addons
+## LazyFishing
 
-| Addon | Folder | Summary |
-| --- | --- | --- |
-| [LazyFishing](LazyFishing/README.md) | `LazyFishing/` | `/fish` toggle, Spacebar 1-button fishing, automatic pole swap, and combat weapon restore |
-
-## Install with WowUp.io
-
-WowUp can install and auto-update these addons from this GitHub repository after a release is published.
-
-1. Install [WowUp](https://wowup.io/) 2.24 or newer and point it at your `_forever_` client.
-2. Open **Get Addons → Install from URL**.
-3. Paste:
+One-button fishing with automatic pole swap and combat weapon restore. Main command: `/fish`
 
 ```
-https://github.com/firehuge/WoW-Forever-AdOns
+https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyFishing-forever.zip
 ```
 
-4. Install the Forever package. WowUp looks for a release zip whose name ends in `-forever.zip`, for example `LazyFishing-0.1.0-forever.zip`.
-5. Restart the game client (a `/reload` is not enough for a new install).
+Full command list: [LazyFishing/README.md](LazyFishing/README.md)
 
-WowUp will offer updates when a newer GitHub release is published.
+## LazyGuildInvite
 
-### Manual install
+Guild invites from chat names, targets, and a floating Invite button. Main command: `/lgi`
 
-Download the latest `*-forever.zip` from [Releases](https://github.com/firehuge/WoW-Forever-AdOns/releases), then extract it so the addon folder sits directly in:
+```
+https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyGuildInvite-forever.zip
+```
+
+Full command list: [LazyGuildInvite/README.md](LazyGuildInvite/README.md)
+
+## How to install in WowUp.io
+
+1. Open **WowUp** and select **World of Warcraft: Forever** in the top game-version dropdown.
+2. Go to **Get Addons** and click **Install from URL**.
+3. Copy the `.zip` link above for the addon you want and paste it in.
+4. Click **Import**, then **Install**.
+5. Direct `.zip` links let you install each addon individually from this single repo; when a new version is released, just repeat **Install from URL** with the same link to update.
+
+## Manual install
+
+Download the addon's `.zip` from [Releases](https://github.com/firehuge/WoW-Forever-AdOns/releases), then extract it so the addon folder sits directly in:
 
 `World of Warcraft/_forever_/Interface/AddOns/`
 
-Do not leave an extra wrapper folder around `LazyFishing/`.
+## Maintainer: Publish a Release
 
-## Cutting a release
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
 
-Push a tag such as `v0.1.0` or `lazyfishing-v0.1.0`. The [release workflow](.github/workflows/release.yml) builds `LazyFishing-<version>-forever.zip` with `LazyFishing/` at the zip root and attaches it to the GitHub release. You can also run the workflow manually from the Actions tab.
-
-## LazyFishing quick start
-
-1. Learn Fishing and put a fishing pole in your bags.
-2. Type `/fish` to enter Fishing Mode. Your combat weapons are saved and the best pole is equipped.
-3. Press **Spacebar** to apply a lure if needed and cast. When the bobber splashes, press **Spacebar** again to reel.
-4. Type `/fish` again to restore your combat weapons and normal Spacebar jump.
-
-See [LazyFishing/README.md](LazyFishing/README.md) for the full command list.
+Or open the [release workflow](.github/workflows/release.yml) on GitHub Actions and click **Run workflow**.
