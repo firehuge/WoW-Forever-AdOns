@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: LazyFishing
+## Notes: One-button fishing for WoW Forever. /fish toggles Fishing Mode, Spacebar casts and reels, and combat weapons restore automatically.
+## Author: firehuge
+## Version: 0.1.0
+## SavedVariables: LazyFishingDB
+## IconTexture: Interface\Icons\Trade_Fishing
+## Category: Professions
+## DefaultState: enabled
+
+Data.lua
+Core.lua
+CVars.lua
+Gear.lua
+Actions.lua
+HUD.lua
+Slash.lua
+Bindings.xml
