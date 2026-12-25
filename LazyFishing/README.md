@@ -13,8 +13,12 @@ LazyFishing is a quality-of-life helper. You still press a key to cast and again
 | `/fish off` | Turn Fishing Mode off and restore combat weapons |
 | `/fish bind` | Rebind the 1-button Fishing Key |
 | `/fish lure` | Toggle Auto-Lure |
+| `/fish minimap` | Show or hide the minimap button |
+| `/fish minimap reset` | Restore the default minimap rim position |
 | `/fish reset` | Reset the bar position and preferences |
 | `/fish help` | Show command help |
+
+The circular minimap button sits on the minimap rim. Left-click toggles Fishing Mode. Right-click shows or hides the Fishing HUD while Fishing Mode is on, or opens settings when it is off. Drag the button around the rim to reposition it.
 
 ## Fishing Mode
 

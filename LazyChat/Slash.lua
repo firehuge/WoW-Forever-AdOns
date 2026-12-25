@@ -8,6 +8,8 @@ local function PrintHelp()
     ns.Print("/lc reset  — snap the bar back above General and Combat Log")
     ns.Print("/lc hide  — hide the chat bar")
     ns.Print("/lc show  — show the chat bar")
+    ns.Print("/lc minimap  — show or hide the minimap button")
+    ns.Print("/lc minimap reset  — restore the default minimap rim position")
     ns.Print("/lc help  — show this help")
     ns.Print("Right-click any LazyChat button to open the same options.")
 end
@@ -29,6 +31,8 @@ local function HandleSlash(msg)
         ns.SetBarShown(false)
     elseif msg == "show" or msg == "on" then
         ns.SetBarShown(true)
+    elseif msg == "minimap" or string.match(msg, "^minimap%s") then
+        ns.HandleMinimapCommand(string.match(msg, "^minimap%s+(.+)$") or "")
     elseif msg == "help" or msg == "?" then
         PrintHelp()
     else

@@ -16,4 +16,5 @@ Queue.lua
 Button.lua
 Hooks.lua
 Menu.lua
+Minimap.lua
 Bindings.xml

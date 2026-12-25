@@ -16,5 +16,6 @@ Fish.lua
 Actions.lua
 HUD.lua
 Popovers.lua
+Minimap.lua
 Slash.lua
 Bindings.xml

@@ -141,6 +141,9 @@ local function OnAddonLoaded(name)
         ns.HideDashboard()
     end
     ns.RefreshButton()
+    if ns.UpdateMinimap then
+        ns.UpdateMinimap()
+    end
 end
 
 local function OnLogin()
@@ -153,7 +156,7 @@ local function OnLogin()
     ns.RefreshButton()
     ns.RefreshUI()
     if ns.IsHunter() then
-        ns.Print("Ready. Type /lh or click the LH button.")
+        ns.Print("Ready. Type /lh or click the minimap button.")
     else
         ns.Print("This companion is built for Hunters. You can still browse the guides.")
     end

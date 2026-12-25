@@ -6,6 +6,8 @@ local function PrintHelp()
     ns.Print("/fish on | off  — enable or disable Fishing Mode")
     ns.Print("/fish bind  — set the 1-button Fishing Key (default SPACE)")
     ns.Print("/fish lure  — toggle Auto-Lure")
+    ns.Print("/fish minimap  — show or hide the minimap button")
+    ns.Print("/fish minimap reset  — restore the default minimap rim position")
     ns.Print("/fish reset  — reset bar position and preferences")
     ns.Print("/fish help  — show this help")
     ns.Print("While Fishing Mode is on, press your Fishing Key to lure/cast, then again to reel.")
@@ -38,6 +40,8 @@ local function HandleSlash(msg)
         ns.Print("Auto-Lure " .. (LazyFishingDB.autoLure and "ON" or "OFF") .. ".")
         ns.RefreshSecureAction()
         ns.UpdateBar()
+    elseif msg == "minimap" or string.match(msg, "^minimap%s") then
+        ns.HandleMinimapCommand(string.match(msg, "^minimap%s+(.+)$") or "")
     elseif msg == "reset" then
         ns.ResetBar()
     elseif msg == "help" then

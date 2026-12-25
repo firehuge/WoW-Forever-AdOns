@@ -5,7 +5,9 @@ local function PrintHelp()
     ns.Print("/lh  or  /lazyhunter  — show or hide the Hunter dashboard")
     ns.Print("/lh show | hide  — open or close the dashboard")
     ns.Print("/lh auto  — follow your current level bracket again")
-    ns.Print("/lh button  — show or hide the floating LH button")
+    ns.Print("/lh button  — show or hide the minimap button")
+    ns.Print("/lh minimap  — show or hide the minimap button")
+    ns.Print("/lh minimap reset  — restore the default minimap rim position")
     ns.Print("/lh reset  — reset dashboard position, size, and bracket view")
     ns.Print("/lh help  — show this help")
 end
@@ -23,9 +25,9 @@ local function HandleSlash(msg)
         ns.ShowDashboard()
         ns.Print("Bracket view is following your current level again.")
     elseif msg == "button" then
-        LazyHunterDB.buttonShown = not LazyHunterDB.buttonShown
-        ns.RefreshButton()
-        ns.Print("LH button " .. (LazyHunterDB.buttonShown and "shown." or "hidden."))
+        ns.HandleMinimapCommand("")
+    elseif msg == "minimap" or string.match(msg, "^minimap%s") then
+        ns.HandleMinimapCommand(string.match(msg, "^minimap%s+(.+)$") or "")
     elseif msg == "reset" then
         ns.ResetUI()
     elseif msg == "help" then

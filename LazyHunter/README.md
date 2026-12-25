@@ -12,11 +12,13 @@ LazyHunter watches your level, faction, equipped gear, bags, ammo, talents, and 
 | `/lh show` | Open the dashboard |
 | `/lh hide` | Close the dashboard |
 | `/lh auto` | Follow your current level bracket again |
-| `/lh button` | Show or hide the floating **LH** button |
+| `/lh button` | Show or hide the circular minimap button |
+| `/lh minimap` | Show or hide the minimap button |
+| `/lh minimap reset` | Restore the default minimap rim position |
 | `/lh reset` | Reset position, size, and bracket view |
 | `/lh help` | Show command help |
 
-The compact **LH** button is draggable and stays one click away. The dashboard is also draggable and resizable. Position and size are saved in `LazyHunterDB`.
+The circular minimap button sits on the minimap rim. Left-click opens or closes the dashboard. Right-click opens **Gear & BiS** and refreshes the scan. Drag the button around the rim to reposition it. The dashboard is also draggable and resizable. Position, size, and minimap angle are saved in `LazyHunterDB`.
 
 ## What the dashboard shows
 

@@ -184,6 +184,7 @@ local function ApplyEnable()
     ns.ApplyFishingCVars()
     ns.EquipFishingGear()
     db.fishingMode = true
+    db.hudShown = true
     if not sessionStart then
         sessionStart = GetTime()
         db.sessionCatches = db.sessionCatches or 0
@@ -251,7 +252,12 @@ function ns.RefreshFishingMode()
     ns.ApplyFishingCVars()
     ns.ApplyFishingBindings()
     ns.RefreshSecureAction()
-    ns.ShowBar()
+    if LazyFishingDB.hudShown == false then
+        ns.CreateBar()
+        ns.HideBar()
+    else
+        ns.ShowBar()
+    end
     ns.UpdateBar()
 end
 
@@ -284,6 +290,9 @@ local function OnAddonLoaded(name)
     ns.CreateBar()
     ns.RegisterSettings()
     ns.InitAuctionCache()
+    if ns.UpdateMinimap then
+        ns.UpdateMinimap()
+    end
 end
 
 local function OnPlayerLogin()
