@@ -1,0 +1,77 @@
+name: Release LazyGuildInvite
+
+on:
+  push:
+    tags:
+      - "lazyguildinvite-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to package (defaults to the TOC version)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOC_VERSION="$(grep -E '^## Version:' LazyGuildInvite/LazyGuildInvite.toc | head -n1 | sed 's/^## Version:[[:space:]]*//')"
+          if [[ "${GITHUB_REF}" == refs/tags/lazyguildinvite-v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/lazyguildinvite-v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${TOC_VERSION}"
+          fi
+          if [[ -z "${VERSION}" ]]; then
+            echo "Unable to resolve a version" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "zip_name=LazyGuildInvite-${VERSION}-forever.zip" >> "${GITHUB_OUTPUT}"
+          echo "tag=lazyguildinvite-v${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Package Forever zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          ZIP_NAME="${{ steps.version.outputs.zip_name }}"
+          test -f LazyGuildInvite/LazyGuildInvite.toc
+          rm -f "${ZIP_NAME}"
+          zip -r "${ZIP_NAME}" LazyGuildInvite \
+            -x "LazyGuildInvite/.git*" \
+            -x "LazyGuildInvite/**/.DS_Store"
+          echo "Archive contents:"
+          unzip -l "${ZIP_NAME}"
+          unzip -l "${ZIP_NAME}" | grep -F "LazyGuildInvite/LazyGuildInvite.toc"
+          if unzip -l "${ZIP_NAME}" | grep -E 'LazyGuildInvite/LazyGuildInvite/'; then
+            echo "Zip contains a nested LazyGuildInvite folder" >&2
+            exit 1
+          fi
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.zip_name }}
+          path: ${{ steps.version.outputs.zip_name }}
+
+      - name: Attach zip to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: LazyGuildInvite ${{ steps.version.outputs.version }}
+          files: ${{ steps.version.outputs.zip_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true

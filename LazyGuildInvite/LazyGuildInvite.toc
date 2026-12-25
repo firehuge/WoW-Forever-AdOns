@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: LazyGuildInvite
+## Notes: One-click guild invites from chat names, targets, and right-click menus.
+## Author: firehuge
+## Version: 0.1.0
+## Category: Guild
+## SavedVariables: LazyGuildInviteDB
+## AllowLoadGameType: forever
+## IconTexture: Interface\Icons\INV_Shirt_GuildTabard_01
+
+Core.lua
+Invite.lua
+Button.lua
+Hooks.lua
+Menu.lua
