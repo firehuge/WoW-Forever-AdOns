@@ -1,4 +1,4 @@
--- Add "Invite to Guild" to Mainline player right-click menus.
+-- Taint-safe right-click menu: select the player and open the Copy Box.
 local LGI = _G.LazyGuildInvite
 
 local MENU_TAGS = {
@@ -36,12 +36,7 @@ function LGI:NameFromMenuContext(contextData)
   return self:NormalizeInviteName(name), unit
 end
 
-function LGI:ShouldShowMenuInvite(contextData)
-  local allowed = self:CanInvite()
-  if not allowed then
-    return false
-  end
-
+function LGI:ShouldShowMenuSelect(contextData)
   local name, unit = self:NameFromMenuContext(contextData)
   if not name then
     return false
@@ -52,22 +47,19 @@ function LGI:ShouldShowMenuInvite(contextData)
   if self:IsSelfName(name) then
     return false
   end
-  if self:IsAlreadyInMyGuild(name, unit) then
-    return false
-  end
   return true, name, unit
 end
 
-function LGI:AddInviteMenuButton(rootDescription, contextData)
-  local show, name, unit = self:ShouldShowMenuInvite(contextData)
+function LGI:AddSelectMenuButton(rootDescription, contextData)
+  local show, name, unit = self:ShouldShowMenuSelect(contextData)
   if not show then
     return
   end
 
   rootDescription:CreateDivider()
-  rootDescription:CreateButton("Invite to Guild", function()
+  rootDescription:CreateButton("Select for LazyGuildInvite", function()
     LGI:SetSelectedName(name, unit)
-    LGI:InvitePlayer(name)
+    LGI:OpenInviteCopyBox(name)
   end)
 end
 
@@ -84,7 +76,7 @@ function LGI:RegisterMenus()
     local tag = MENU_TAGS[i]
     if not EXCLUDED_TAGS[tag] then
       Menu.ModifyMenu(tag, function(_, rootDescription, contextData)
-        LGI:AddInviteMenuButton(rootDescription, contextData)
+        LGI:AddSelectMenuButton(rootDescription, contextData)
       end)
     end
   end

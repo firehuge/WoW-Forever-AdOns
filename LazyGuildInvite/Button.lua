@@ -1,4 +1,4 @@
--- Floating solid-red Invite button, name label, dragging, and visibility.
+-- Floating solid-red Invite button, status line, throttle badge, and queue badge.
 local LGI = _G.LazyGuildInvite
 
 local RED_R, RED_G, RED_B = 0.80, 0.12, 0.12
@@ -6,12 +6,12 @@ local HOVER_R, HOVER_G, HOVER_B = 0.90, 0.20, 0.20
 local PRESS_R, PRESS_G, PRESS_B = 0.62, 0.08, 0.08
 local EDGE_R, EDGE_G, EDGE_B = 0.45, 0.05, 0.05
 
-local BUTTON_WIDTH = 108
+local BUTTON_WIDTH = 124
 local BUTTON_HEIGHT = 28
-local FRAME_WIDTH = 124
-local FRAME_HEIGHT = 50
+local FRAME_WIDTH = 156
+local FRAME_HEIGHT = 68
 
-local function ApplySolidBackdrop(frame, r, g, b)
+local function ApplySolidBackdrop(frame, r, g, b, a)
   if not frame.SetBackdrop then
     return
   end
@@ -22,7 +22,7 @@ local function ApplySolidBackdrop(frame, r, g, b)
     edgeSize = 1,
     insets = { left = 1, right = 1, top = 1, bottom = 1 },
   })
-  frame:SetBackdropColor(r, g, b, 1)
+  frame:SetBackdropColor(r, g, b, a or 1)
   frame:SetBackdropBorderColor(EDGE_R, EDGE_G, EDGE_B, 1)
 end
 
@@ -96,6 +96,9 @@ function LGI:ToggleShown()
     return
   end
   self.db.shown = not self.db.shown
+  if not self.db.shown then
+    self:HideCopyBox()
+  end
   self:RefreshButton()
   self:Print(self.db.shown and "Invite button shown." or "Invite button hidden.")
 end
@@ -114,13 +117,11 @@ function LGI:UpdateButtonVisual(state)
   end
 end
 
-function LGI:RefreshButton()
-  local frame = self.buttonFrame
-  if not frame or not self.db then
-    return
-  end
-
+function LGI:RefreshStatusLine()
   local name = self.selectedName
+  local guildName = name and self:GetSelectedGuildName() or nil
+  self.selectedGuildName = guildName
+
   if self.nameLabel then
     if name then
       self.nameLabel:SetText(name)
@@ -131,8 +132,38 @@ function LGI:RefreshButton()
     end
   end
 
+  if self.guildLabel then
+    if guildName then
+      self.guildLabel:SetText("<" .. guildName .. ">")
+      self.guildLabel:SetTextColor(0.78, 0.70, 0.48, 1)
+      self.guildLabel:Show()
+    else
+      self.guildLabel:SetText("")
+      self.guildLabel:Hide()
+    end
+  end
+
+  if self.buttonFrame then
+    local height = FRAME_HEIGHT
+    if guildName then
+      height = height + 12
+    end
+    self.buttonFrame:SetHeight(height)
+  end
+end
+
+function LGI:RefreshButton()
+  local frame = self.buttonFrame
+  if not frame or not self.db then
+    return
+  end
+
+  self:RefreshStatusLine()
+  self:RefreshThrottleBadge()
+  self:RefreshQueueUI()
+
   if self.clearButton then
-    if name then
+    if self.selectedName then
       self.clearButton:Show()
     else
       self.clearButton:Hide()
@@ -144,18 +175,30 @@ function LGI:RefreshButton()
     frame:Show()
   else
     frame:Hide()
+    self:HideCopyBox()
   end
 end
 
 function LGI:ShowInviteTooltip(owner)
   GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-  GameTooltip:SetText("Invite to Guild", 1, 1, 1)
+  GameTooltip:SetText("LazyGuildInvite", 1, 1, 1)
   local name = self.selectedName
   if name then
     GameTooltip:AddLine("Selected: " .. name, 1, 0.92, 0.55, true)
-    GameTooltip:AddLine("Click to invite this player.", 0.8, 0.8, 0.8, true)
+    local guildName = self:GetSelectedGuildName()
+    if guildName then
+      GameTooltip:AddLine("<" .. guildName .. ">", 0.78, 0.70, 0.48, true)
+      GameTooltip:AddLine("This player is already in a guild.", 0.75, 0.75, 0.75, true)
+    else
+      GameTooltip:AddLine("Click Invite, then Ctrl+C and paste into chat.", 0.8, 0.8, 0.8, true)
+    end
   else
-    GameTooltip:AddLine("Click a name in chat or target a player.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("No target. Click a name in chat or target a player.", 0.8, 0.8, 0.8, true)
+  end
+  local count = self:GetCopyCount()
+  GameTooltip:AddLine("Invites copied: " .. count .. "/" .. (self.INVITE_LIMIT or 10) .. " min", self:GetThrottleColor(count))
+  if self:IsQueueEnabled() then
+    GameTooltip:AddLine("Whisper Queue: " .. self:GetQueueCount() .. "  (/lgi queue)", 0.7, 0.7, 0.7, true)
   end
   if self.db and self.db.locked then
     GameTooltip:AddLine("Dragging is locked. /lgi lock to unlock.", 0.7, 0.7, 0.7, true)
@@ -206,12 +249,54 @@ function LGI:CreateButton()
   label:SetPoint("CENTER", invite, "CENTER", 0, 0)
   invite.label = label
 
+  local queueBadge = invite:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  queueBadge:SetPoint("TOPRIGHT", invite, "TOPRIGHT", -3, -2)
+  queueBadge:SetTextColor(1, 0.92, 0.55, 1)
+  queueBadge:Hide()
+
+  local queueHit = CreateFrame("Button", "LazyGuildInviteQueueBadge", invite)
+  queueHit:SetSize(36, 14)
+  queueHit:SetPoint("TOPRIGHT", invite, "TOPRIGHT", -1, -1)
+  queueHit:RegisterForClicks("LeftButtonUp")
+  queueHit:Hide()
+  queueHit:SetScript("OnClick", function()
+    LGI:ToggleQueueList()
+  end)
+  queueHit:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Whisper Queue", 1, 1, 1)
+    GameTooltip:AddLine("Click to show queued players.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  queueHit:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+
   local nameLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   nameLabel:SetPoint("TOP", invite, "BOTTOM", 0, -3)
   nameLabel:SetWidth(FRAME_WIDTH - 8)
   nameLabel:SetJustifyH("CENTER")
   nameLabel:SetWordWrap(false)
   nameLabel:SetText(self.EMPTY_LABEL)
+
+  local guildLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  guildLabel:SetPoint("TOP", nameLabel, "BOTTOM", 0, -1)
+  guildLabel:SetWidth(FRAME_WIDTH - 8)
+  guildLabel:SetJustifyH("CENTER")
+  guildLabel:SetWordWrap(false)
+  guildLabel:Hide()
+
+  local throttleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  throttleLabel:SetPoint("BOTTOM", frame, "BOTTOM", 0, 4)
+  throttleLabel:SetText("0/10 min")
+  throttleLabel:SetTextColor(0.72, 0.72, 0.72, 1)
+
+  local hintLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  hintLabel:SetPoint("BOTTOM", frame, "TOP", 0, 3)
+  hintLabel:SetWidth(220)
+  hintLabel:SetJustifyH("CENTER")
+  hintLabel:SetTextColor(0.55, 0.90, 0.55, 1)
+  hintLabel:Hide()
 
   local clear = CreateFrame("Button", "LazyGuildInviteClearButton", frame)
   clear:SetSize(14, 14)
@@ -270,12 +355,17 @@ function LGI:CreateButton()
     end
   end)
   invite:SetScript("OnClick", function()
-    LGI:InvitePlayer(LGI.selectedName)
+    LGI:OpenInviteCopyBox(LGI.selectedName)
   end)
 
   self.buttonFrame = frame
   self.inviteButton = invite
   self.nameLabel = nameLabel
+  self.guildLabel = guildLabel
+  self.throttleLabel = throttleLabel
+  self.hintLabel = hintLabel
+  self.queueBadge = queueBadge
+  self.queueHit = queueHit
   self.clearButton = clear
 
   self:RestorePosition()

@@ -4,14 +4,21 @@ local LGI = {}
 _G.LazyGuildInvite = LGI
 
 LGI.ADDON_NAME = ADDON_NAME
-LGI.VERSION = "0.1.0"
+LGI.VERSION = "0.2.0"
 LGI.PREFIX = "|cffcc1f1fLazyGuildInvite|r"
-LGI.EMPTY_LABEL = "Click a name..."
+LGI.EMPTY_LABEL = "No target"
+LGI.INVITE_LIMIT = 10
+LGI.INVITE_WINDOW = 60
+LGI.COPIED_HINT = "Copied! Enter → Ctrl+V → Enter"
+
+BINDING_HEADER_LAZYGUILDINVITE = "LazyGuildInvite"
+BINDING_NAME_LAZYGUILDINVITE_COPYBOX = "Open Invite Copy Box"
 
 local defaults = {
   shown = true,
   locked = false,
   autoHide = false,
+  queueEnabled = true,
   point = "CENTER",
   relativePoint = "CENTER",
   xOfs = 0,
@@ -67,7 +74,12 @@ end
 
 function LGI:InitDB()
   LazyGuildInviteDB = CopyDefaults(defaults, LazyGuildInviteDB)
+  if LazyGuildInviteDB.queueEnabled == nil then
+    LazyGuildInviteDB.queueEnabled = true
+  end
   self.db = LazyGuildInviteDB
+  self.copyTimes = self.copyTimes or {}
+  self.whisperQueue = self.whisperQueue or {}
 end
 
 function LGI:CanInvite()
@@ -88,15 +100,21 @@ function LGI:ShouldAutoHide()
   return not allowed
 end
 
+function LGI:IsQueueEnabled()
+  return self.db and self.db.queueEnabled ~= false
+end
+
 function LGI:PrintHelp()
   self:Print("commands:")
   self:Print("/lgi  — show or hide the Invite button")
-  self:Print("/lgi <name>  — invite that player to your guild")
-  self:Print("/lgi lock  — lock or unlock dragging")
+  self:Print("/lgi <name>  — select that player and open the Copy Box")
   self:Print("/lgi reset  — move the button back to the center of the screen")
+  self:Print("/lgi queue  — toggle the passive Whisper Queue")
+  self:Print("/lgi lock  — lock or unlock dragging")
   self:Print("/lgi autohide  — toggle auto-hide when you cannot invite")
   self:Print("/lgi help  — show this help")
-  self:Print("Left-click a name in chat, or target a friendly player, then click Invite.")
+  self:Print("Click a player, click Invite, then Ctrl+C → Enter → Ctrl+V → Enter.")
+  self:Print("WoW Forever blocks addon guild invites. LazyGuildInvite never sends them.")
 end
 
 function LGI:HandleSlash(msg)
@@ -114,6 +132,8 @@ function LGI:HandleSlash(msg)
     self:ToggleLock()
   elseif lowered == "reset" then
     self:ResetPosition()
+  elseif lowered == "queue" then
+    self:ToggleQueue()
   elseif lowered == "autohide" then
     self.db.autoHide = not self.db.autoHide
     self:Print("Auto-hide is now " .. (self.db.autoHide and "on" or "off") .. ".")
@@ -123,13 +143,14 @@ function LGI:HandleSlash(msg)
     self:RefreshButton()
   elseif lowered == "hide" then
     self.db.shown = false
+    self:HideCopyBox()
     self:RefreshButton()
   else
     local name = msg
     if rest and rest ~= "" then
       name = command .. " " .. rest
     end
-    self:InvitePlayer(name)
+    self:SelectPlayerAndOpenCopyBox(name)
   end
 end
 
@@ -151,13 +172,19 @@ function LGI:OnEvent(event, ...)
     self:InitDB()
     self:RegisterSlash()
     self:CreateButton()
+    self:CreateCopyBox()
+    self:CreateQueueList()
     self:RegisterHooks()
     self:RegisterMenus()
+    self:StartThrottleTicker()
     self.eventFrame:UnregisterEvent("ADDON_LOADED")
   elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
     self:RefreshButton()
   elseif event == "PLAYER_TARGET_CHANGED" then
     self:CaptureTarget()
+  elseif event == "CHAT_MSG_WHISPER" then
+    local text, sender = ...
+    self:HandleWhisper(text, sender)
   elseif event == "PLAYER_GUILD_UPDATE" or event == "GUILD_RANKS_UPDATE" or event == "GUILD_RANKS_UPDATE_ACTIVE_PLAYER" then
     self:RefreshButton()
   end
@@ -170,12 +197,20 @@ function LGI:Start()
   frame:RegisterEvent("PLAYER_LOGIN")
   frame:RegisterEvent("PLAYER_ENTERING_WORLD")
   frame:RegisterEvent("PLAYER_TARGET_CHANGED")
+  frame:RegisterEvent("CHAT_MSG_WHISPER")
   frame:RegisterEvent("PLAYER_GUILD_UPDATE")
   frame:RegisterEvent("GUILD_RANKS_UPDATE")
   pcall(frame.RegisterEvent, frame, "GUILD_RANKS_UPDATE_ACTIVE_PLAYER")
   frame:SetScript("OnEvent", function(_, event, ...)
     LGI:OnEvent(event, ...)
   end)
+end
+
+function LazyGuildInvite_OpenCopyBox()
+  local addon = _G.LazyGuildInvite
+  if addon then
+    addon:OpenInviteCopyBox()
+  end
 end
 
 LGI:Start()

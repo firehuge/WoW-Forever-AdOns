@@ -1,4 +1,5 @@
--- Name capture and guild invite helpers.
+-- Name capture, guild inspection, and Forever-safe Copy Box invite flow.
+-- This addon never sends guild invites. It only prepares /ginvite text for the player to paste.
 local LGI = _G.LazyGuildInvite
 
 local function SurnameSeparator()
@@ -79,6 +80,73 @@ function LGI:IsSelfName(name)
   return false
 end
 
+function LGI:StripRealm(name)
+  name = self:SafeString(name)
+  if not name then
+    return nil
+  end
+  -- Realm suffixes use a hyphen. Two-word Forever names use a space and must stay intact.
+  local withoutRealm = name:match("^(.+)%-.+$")
+  withoutRealm = self:SafeString(withoutRealm)
+  if withoutRealm then
+    return withoutRealm
+  end
+  return name
+end
+
+function LGI:NormalizeInviteName(name)
+  name = self:SafeString(name)
+  if not name then
+    return nil
+  end
+  name = self:StripRealm(name)
+  if Ambiguate and not self:IsForeverClient() then
+    local short = Ambiguate(name, "none")
+    short = self:SafeString(short)
+    if short then
+      name = short
+    end
+  end
+  return name
+end
+
+function LGI:GetTargetGuildName()
+  if not UnitExists or not UnitExists("target") then
+    return nil
+  end
+  if not UnitIsPlayer or not UnitIsPlayer("target") then
+    return nil
+  end
+  if not GetGuildInfo then
+    return nil
+  end
+  local guildName = GetGuildInfo("target")
+  return self:SafeString(guildName)
+end
+
+function LGI:GetSelectedGuildName()
+  local selected = self.selectedName
+  if not selected then
+    return nil
+  end
+
+  if UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target") then
+    local targetName = self:GetUnitFullName("target")
+    if self:NamesMatch(targetName, selected) then
+      return self:GetTargetGuildName()
+    end
+  end
+
+  local unit = self.selectedUnit
+  if unit and not self:IsSecret(unit) and UnitExists and UnitExists(unit) and GetGuildInfo then
+    local unitName = self:GetUnitFullName(unit)
+    if self:NamesMatch(unitName, selected) then
+      return self:SafeString(GetGuildInfo(unit))
+    end
+  end
+  return nil
+end
+
 function LGI:IsAlreadyInMyGuild(name, unit)
   local myGuild = GetGuildInfo and GetGuildInfo("player")
   myGuild = self:SafeString(myGuild)
@@ -94,6 +162,11 @@ function LGI:IsAlreadyInMyGuild(name, unit)
     end
   end
 
+  local selectedGuild = self:GetSelectedGuildName()
+  if selectedGuild and selectedGuild == myGuild and self:NamesMatch(name, self.selectedName) then
+    return true
+  end
+
   name = self:SafeString(name)
   if name and C_GuildInfo and C_GuildInfo.MemberExistsByName then
     local ok, exists = pcall(C_GuildInfo.MemberExistsByName, name)
@@ -104,38 +177,25 @@ function LGI:IsAlreadyInMyGuild(name, unit)
   return false
 end
 
-function LGI:NormalizeInviteName(name)
-  name = self:SafeString(name)
-  if not name then
-    return nil
-  end
-  -- Chat links and slash input may include a realm suffix on non-Forever clients.
-  if Ambiguate and not self:IsForeverClient() then
-    local short = Ambiguate(name, "none")
-    short = self:SafeString(short)
-    if short then
-      name = short
-    end
-  end
-  return name
-end
-
 function LGI:SetSelectedName(name, unit)
   name = self:NormalizeInviteName(name)
   if not name then
-    return
+    return false
   end
   if self:IsSelfName(name) then
-    return
+    return false
   end
   self.selectedName = name
   self.selectedUnit = unit
   self:RefreshButton()
+  return true
 end
 
 function LGI:ClearSelectedName()
   self.selectedName = nil
   self.selectedUnit = nil
+  self.selectedGuildName = nil
+  self:HideCopyBox()
   self:RefreshButton()
 end
 
@@ -143,28 +203,28 @@ function LGI:GetSelectedName()
   return self.selectedName
 end
 
-function LGI:SendGuildInvite(name)
-  -- Prefer the modern C_GuildInfo API, with the legacy global as a fallback.
-  local inviteFn = (C_GuildInfo and C_GuildInfo.Invite) or GuildInvite
-  if not inviteFn then
-    return false, "Guild invite API is unavailable."
+function LGI:BuildInviteCommand(name)
+  name = self:NormalizeInviteName(name or self.selectedName)
+  if not name then
+    return nil
   end
-
-  -- Forever 1.60.1 forbids C_GuildInfo.Invite / GuildInvite from addon code.
-  -- Calling either raises ADDON_ACTION_FORBIDDEN, and pcall does not suppress it.
-  if self:IsForeverClient() then
-    return false, "WoW Forever blocks addon guild invites. Type /ginvite " .. name .. " in chat."
-  end
-
-  local ok, err = pcall(inviteFn, name)
-  if not ok then
-    return false, "Invite failed: " .. tostring(err)
-  end
-  return true
+  return "/ginvite " .. name
 end
 
-function LGI:InvitePlayer(name)
+function LGI:SelectPlayerAndOpenCopyBox(name, unit)
+  if not self:SetSelectedName(name, unit) then
+    self:Print("Click a player name in chat or target a friendly player first.")
+    return false
+  end
+  return self:OpenInviteCopyBox(self.selectedName)
+end
+
+function LGI:OpenInviteCopyBox(name)
   name = self:NormalizeInviteName(name or self.selectedName)
+  if not name then
+    self:CaptureTarget()
+    name = self.selectedName
+  end
   if not name then
     self:Print("Click a player name in chat or target a friendly player first.")
     return false
@@ -185,12 +245,12 @@ function LGI:InvitePlayer(name)
     return false
   end
 
-  local sent, err = self:SendGuildInvite(name)
-  if not sent then
-    self:Print(err)
-    return false
+  local guildName = self:GetSelectedGuildName()
+  if guildName then
+    self:Print(name .. " is already in <" .. guildName .. ">.")
   end
 
-  self:Print("Invited " .. name .. " to the guild.")
+  self:SetSelectedName(name, self.selectedUnit)
+  self:ShowCopyBox(name)
   return true
 end

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: LazyGuildInvite
-## Notes: One-click guild invites from chat names, targets, and right-click menus.
+## Notes: Forever-safe guild invites. Click a player, click Invite, copy /ginvite, then paste it in chat.
 ## Author: firehuge
-## Version: 0.1.0
+## Version: 0.2.0
 ## Category: Guild
 ## SavedVariables: LazyGuildInviteDB
 ## AllowLoadGameType: forever
@@ -10,6 +10,10 @@
 
 Core.lua
 Invite.lua
+Throttle.lua
+CopyBox.lua
+Queue.lua
 Button.lua
 Hooks.lua
 Menu.lua
+Bindings.xml
