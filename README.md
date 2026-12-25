@@ -34,6 +34,16 @@ https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyHunte
 
 Full command list: [LazyHunter/README.md](LazyHunter/README.md)
 
+## LazyChat
+
+Compact chat-tab bar above General and Combat Log. Click to switch Say, General, Trade, LFG, Party, Raid, Guild, Yell, Reply, or Officer. Main command: `/lc`
+
+```
+https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyChat-forever.zip
+```
+
+Full command list: [LazyChat/README.md](LazyChat/README.md)
+
 ## LazyEmote
 
 Compact 4-favorite emote bar plus a searchable browser of official `DoEmote` tokens. Main command: `/le`
