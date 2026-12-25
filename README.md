@@ -24,6 +24,16 @@ https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyGuild
 
 Full command list: [LazyGuildInvite/README.md](LazyGuildInvite/README.md)
 
+## LazyHunter
+
+New-player Hunter companion with level-aware gear, weapons, ammo, talents, pets, and a live checklist. Main command: `/lh`
+
+```
+https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyHunter-forever.zip
+```
+
+Full command list: [LazyHunter/README.md](LazyHunter/README.md)
+
 ## How to install in WowUp.io
 
 1. Open **WowUp** and select **World of Warcraft: Forever** in the top game-version dropdown.

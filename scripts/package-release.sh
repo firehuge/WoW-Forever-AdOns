@@ -10,10 +10,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${1:-}"
 OUT_DIR="${2:-$ROOT/.release}"
 
-# Add a future addon by appending its folder name here.
-ADDONS=(
-  LazyFishing
-  LazyGuildInvite
+# Discover addon folders that contain <Folder>/<Folder>.toc.
+# New addons such as LazyHunter are packaged automatically.
+ADDONS=()
+while IFS= read -r addon_name; do
+  ADDONS+=("$addon_name")
+done < <(
+  find "$ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
+    | grep -vE '^\.|scripts$' \
+    | sort
 )
 
 if [[ -z "$VERSION" ]]; then
@@ -24,13 +29,22 @@ fi
 # Strip a leading v or addon-v prefix if a tag name was passed through.
 VERSION="${VERSION#lazyfishing-v}"
 VERSION="${VERSION#lazyguildinvite-v}"
+VERSION="${VERSION#lazyhunter-v}"
 VERSION="${VERSION#v}"
 
 mkdir -p "$OUT_DIR"
 rm -f "$OUT_DIR"/*-forever.zip
 
+FILTERED=()
+for addon_name in "${ADDONS[@]}"; do
+  if [[ -f "$ROOT/$addon_name/${addon_name}.toc" ]]; then
+    FILTERED+=("$addon_name")
+  fi
+done
+ADDONS=("${FILTERED[@]}")
+
 if [[ "${#ADDONS[@]}" -eq 0 ]]; then
-  echo "ADDONS list is empty" >&2
+  echo "no addon folders with a matching .toc were found" >&2
   exit 1
 fi
 
