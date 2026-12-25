@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: LazyChat
+## Notes: Compact chat-tab bar above General and Combat Log. Click to switch Say, General, Trade, LFG, Party, Raid, Guild, Yell, Reply, or Officer.
+## Author: firehuge
+## Version: 0.1.0
+## SavedVariables: LazyChatDB
+## IconTexture: Interface\Icons\UI_Chat
+## Category: Chat
+## DefaultState: enabled
+## AllowLoadGameType: forever
+
+Core.lua
+Channels.lua
+Chat.lua
+Bar.lua
+Options.lua
+Slash.lua
