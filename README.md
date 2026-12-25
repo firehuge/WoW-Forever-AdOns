@@ -40,6 +40,10 @@ Download the addon's `.zip` from [Releases](https://github.com/firehuge/WoW-Fore
 
 ## Maintainer: Publish a Release
 
+Every merge to `main` automatically builds and publishes (or updates) the GitHub release with the per-addon WowUp `.zip` assets. The version comes from the addon TOC (`0.1.0` → tag `v0.1.0`).
+
+You can also push a version tag:
+
 ```bash
 git tag v0.1.0 && git push origin v0.1.0
 ```
