@@ -1,11 +1,13 @@
 local _, ns = ...
 
 local bindingOwner
+local mouseOwner
 local castButton
 local lureButton
 local cookButton
 local listeningForKey = false
 local lastRightClick = 0
+local lastDoubleCast = 0
 local DOUBLE_CLICK_WINDOW = 0.40
 ns.applyingLureName = nil
 ns.applyingLureUntil = 0
@@ -21,7 +23,8 @@ end
 function ns.GetActiveLureInfo()
     if C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo then
         local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(ns.SLOT_MAINHAND)
-        if info and info.enchantID then
+        if info and ns.Safe(info.enchantID) then
+            info.remainingTimeMs = ns.Safe(info.remainingTimeMs) or 0
             return info
         end
     end
@@ -196,14 +199,33 @@ function ns.RefreshSecureAction()
     ns.UpdateBar()
 end
 
+local function BindingKeys()
+    local keys, seen = {}, {}
+    local function add(key)
+        if key and key ~= "" and not seen[key] then
+            seen[key] = true
+            keys[#keys + 1] = key
+        end
+    end
+    add(GetKeybind())
+    if GetBindingKey then
+        local first, second = GetBindingKey("LAZYFISHING_ACTION")
+        add(first)
+        add(second)
+    end
+    return keys
+end
+
 function ns.ClearFishingBindings()
-    if not bindingOwner then
-        return
-    end
     if InCombatLockdown() then
-        return
+        ns.pending.refresh = true
     end
-    ClearOverrideBindings(bindingOwner)
+    if bindingOwner then
+        pcall(ClearOverrideBindings, bindingOwner)
+    end
+    if mouseOwner then
+        pcall(ClearOverrideBindings, mouseOwner)
+    end
 end
 
 function ns.ApplyFishingBindings()
@@ -220,17 +242,21 @@ function ns.ApplyFishingBindings()
     end
 
     ClearOverrideBindings(bindingOwner)
-    local key = GetKeybind()
-    if ns.IsFishingChannel() then
-        SetOverrideBinding(bindingOwner, true, key, "INTERACTTARGET")
-    else
+    local channeling = ns.channeling or ns.IsFishingChannel()
+    local keys = BindingKeys()
+    if not channeling then
         ns.RefreshSecureAction()
-        SetOverrideBindingClick(bindingOwner, true, key, castButton:GetName(), "LeftButton")
     end
-
-    -- Keep jump available while Spacebar is the fishing key.
-    if key == "SPACE" then
-        SetOverrideBinding(bindingOwner, true, "SHIFT-SPACE", "JUMP")
+    for i = 1, #keys do
+        local key = keys[i]
+        if channeling then
+            SetOverrideBinding(bindingOwner, true, key, "INTERACTTARGET")
+        else
+            SetOverrideBindingClick(bindingOwner, true, key, castButton:GetName(), "LeftButton")
+        end
+        if key == "SPACE" then
+            SetOverrideBinding(bindingOwner, true, "SHIFT-SPACE", "JUMP")
+        end
     end
 end
 
@@ -294,34 +320,54 @@ local function FinishKeyCapture(key)
     end
 end
 
-local function OnWorldMouseDown(_, button)
+function ns.OnGlobalMouseDown(button)
     if button ~= "RightButton" then
         return
     end
     if not LazyFishingDB or not LazyFishingDB.fishingMode or not LazyFishingDB.doubleRightClick then
         return
     end
-    if InCombatLockdown() then
+    if InCombatLockdown() or not mouseOwner or not castButton then
+        return
+    end
+    if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
         return
     end
     local now = GetTime()
-    if now - lastRightClick <= DOUBLE_CLICK_WINDOW then
-        lastRightClick = 0
-        if ns.IsFishingChannel() then
-            if RunBinding then
-                RunBinding("INTERACTTARGET")
-            end
-        elseif castButton then
-            castButton:Click("LeftButton")
-        end
-    else
-        lastRightClick = now
+    local gap = now - lastRightClick
+    lastRightClick = now
+    if gap < 0.04 or gap > DOUBLE_CLICK_WINDOW then
+        return
     end
+    if now - lastDoubleCast < 0.45 then
+        return
+    end
+    lastRightClick = 0
+    lastDoubleCast = now
+    if ns.channeling or ns.IsFishingChannel() then
+        SetOverrideBinding(mouseOwner, true, "BUTTON2", "INTERACTTARGET")
+    else
+        ns.RefreshSecureAction()
+        SetOverrideBindingClick(mouseOwner, true, "BUTTON2", castButton:GetName(), "RightButton")
+    end
+end
+
+function ns.OnGlobalMouseUp(button)
+    if button ~= "RightButton" or not mouseOwner then
+        return
+    end
+    C_Timer.After(0.10, function()
+        if mouseOwner and not InCombatLockdown() then
+            ClearOverrideBindings(mouseOwner)
+        end
+    end)
 end
 
 function ns.CreateSecureButtons()
     bindingOwner = CreateFrame("Frame", "LazyFishingBindingOwner", UIParent)
+    mouseOwner = CreateFrame("Frame", "LazyFishingMouseOwner", UIParent)
     ns.bindingOwner = bindingOwner
+    ns.mouseOwner = mouseOwner
 
     castButton = CreateFrame("Button", "LazyFishingCastButton", UIParent, "SecureActionButtonTemplate")
     castButton:SetSize(1, 1)
@@ -365,10 +411,6 @@ function ns.CreateSecureButtons()
     cookButton:SetAttribute("type", "spell")
     cookButton:SetAttribute("spell", ns.CAMPFIRE_SPELL_ID)
     ns.cookButton = cookButton
-
-    if WorldFrame then
-        WorldFrame:HookScript("OnMouseDown", OnWorldMouseDown)
-    end
 end
 
 function ns.HandleBarKey(key)

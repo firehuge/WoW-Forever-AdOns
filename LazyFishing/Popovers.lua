@@ -305,7 +305,7 @@ function ns.UpdatePopovers()
         gear.pole:SetText("Equipped pole: |cffffffff" .. ns.GetEquippedPoleName() .. "|r")
         local saved = LazyFishingDB.savedGear
         if saved then
-            gear.saved:SetText("Saved combat gear:\n|cffffffff" .. ItemLabel(saved.mainHand) .. "|r / |cffffffff" .. ItemLabel(saved.offHand) .. "|r")
+            gear.saved:SetText("Saved combat gear:\n|cffffffff" .. ItemLabel(saved.mainHand) .. "|r / |cffffffff" .. ItemLabel(saved.offHand) .. "|r / |cffffffff" .. ItemLabel(saved.ranged) .. "|r")
         else
             gear.saved:SetText("Saved combat gear: |cffffffffNone|r")
         end

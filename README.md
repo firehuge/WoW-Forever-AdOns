@@ -2,17 +2,21 @@
 
 World of Warcraft: Forever addons for the `_forever_` client (game version 1.60.1, Interface 16001). Forever uses Classic Azeroth content on the Mainline client engine.
 
-Each addon has its own WowUp `.zip` link, so you can install only the addon you want.
-
 ## LazyFishing
 
-One-button fishing with automatic pole swap and combat weapon restore. Main command: `/fish`
+True 1-button fishing for WoW Forever. `/fish` toggles Fishing Mode. While it is on, **Spacebar** casts or applies a lure, then reels the soft-targeted bobber.
+
+```
+https://github.com/firehuge/WoW-Forever-AdOns
+```
+
+Per-addon zip (optional):
 
 ```
 https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyFishing-forever.zip
 ```
 
-Full command list: [LazyFishing/README.md](LazyFishing/README.md)
+Full command list and Spacebar setup: [LazyFishing/README.md](LazyFishing/README.md)
 
 ## LazyGuildInvite
 
@@ -26,11 +30,18 @@ Full command list: [LazyGuildInvite/README.md](LazyGuildInvite/README.md)
 
 ## How to install in WowUp.io
 
-1. Open **WowUp** and select **World of Warcraft: Forever** in the top game-version dropdown.
+1. Open **WowUp** 2.24.0 or newer and select **World of Warcraft: Forever**.
 2. Go to **Get Addons** and click **Install from URL**.
-3. Copy the `.zip` link above for the addon you want and paste it in.
-4. Click **Import**, then **Install**.
-5. Direct `.zip` links let you install each addon individually from this single repo; when a new version is released, just repeat **Install from URL** with the same link to update.
+3. Paste the GitHub repository URL to install from releases:
+
+```
+https://github.com/firehuge/WoW-Forever-AdOns
+```
+
+4. Click **Import**, then **Install**. WowUp looks for the Forever release zip (`*-forever.zip`) and keeps the addon updated from later GitHub releases.
+5. To install only one addon from this multi-addon repo, paste that addon's `.zip` link instead.
+
+WowUp GitHub installs need a published GitHub release. After the first `v0.1.0` tag, Install from URL can use the repository address above.
 
 ## Manual install
 
@@ -44,4 +55,4 @@ Download the addon's `.zip` from [Releases](https://github.com/firehuge/WoW-Fore
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Or open the [release workflow](.github/workflows/release.yml) on GitHub Actions and click **Run workflow**.
+Or open the [release workflow](.github/workflows/release.yml) on GitHub Actions and click **Run workflow**. The workflow attaches `LazyFishing-<version>-forever.zip` with `LazyFishing/` at the zip root.

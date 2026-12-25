@@ -20,6 +20,13 @@ ns.pending = pending
 local sessionStart = nil
 ns.recentFishingChannel = false
 
+function ns.Safe(value)
+    if issecretvalue and issecretvalue(value) then
+        return nil
+    end
+    return value
+end
+
 function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff4fc3f7LazyFishing|r: " .. tostring(msg))
 end
@@ -41,14 +48,14 @@ end
 
 function ns.GetFishingSpellName()
     if C_Spell and C_Spell.GetSpellName then
-        local name = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
+        local name = ns.Safe(C_Spell.GetSpellName(ns.FISHING_SPELL_ID))
         if name and name ~= "" then
             return name
         end
     end
     if C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(ns.FISHING_SPELL_ID)
-        if info and info.name then
+        if info and ns.Safe(info.name) then
             return info.name
         end
     end
@@ -57,9 +64,10 @@ end
 
 function ns.GetFishingSkill()
     local _, _, _, fishingIndex = GetProfessions()
+    fishingIndex = ns.Safe(fishingIndex)
     if fishingIndex then
         local _, _, skillLevel, maxSkillLevel, _, _, _, skillModifier = GetProfessionInfo(fishingIndex)
-        return skillLevel or 0, maxSkillLevel or 0, skillModifier or 0
+        return ns.Safe(skillLevel) or 0, ns.Safe(maxSkillLevel) or 0, ns.Safe(skillModifier) or 0
     end
     return 0, 0, 0
 end
@@ -161,6 +169,8 @@ function ns.RecordSessionLoot()
             quantity = name.quantity
             name = name.name
         end
+        name = ns.Safe(name)
+        quantity = ns.Safe(quantity)
         if name and name ~= "" then
             db.sessionCatchLog[name] = (db.sessionCatchLog[name] or 0) + (quantity or 1)
         end
@@ -184,6 +194,7 @@ local function ApplyEnable()
     ns.ApplyFishingCVars()
     ns.EquipFishingGear()
     db.fishingMode = true
+    ns.channeling = false
     if not sessionStart then
         sessionStart = GetTime()
         db.sessionCatches = db.sessionCatches or 0
@@ -201,6 +212,8 @@ local function ApplyDisable()
     ns.RestoreCombatGear()
     ns.RestoreCVars()
     db.fishingMode = false
+    ns.channeling = false
+    pending.refresh = false
     sessionStart = nil
     ns.HideBar()
     ns.Print("Fishing Mode OFF. Combat weapons and previous settings restored.")
@@ -221,9 +234,11 @@ function ns.DisableFishingMode()
     if InCombatLockdown() then
         pending.disable = true
         pending.enable = false
+        LazyFishingDB.fishingMode = false
+        ns.channeling = false
         ns.ClearFishingBindings()
         ns.HideBar()
-        ns.Print("Leaving Fishing Mode after combat. Weapons and settings will restore then.")
+        ns.Print("Fishing Mode OFF. Weapons, Jump, and settings restore when combat ends.")
         return
     end
     pending.disable = false
@@ -249,6 +264,7 @@ function ns.RefreshFishingMode()
     end
     pending.refresh = false
     ns.ApplyFishingCVars()
+    ns.EquipFishingGear()
     ns.ApplyFishingBindings()
     ns.RefreshSecureAction()
     ns.ShowBar()
@@ -302,8 +318,9 @@ local function OnPlayerLogin()
 end
 
 local function OnCombatStart()
-    if LazyFishingDB and LazyFishingDB.fishingMode then
+    if LazyFishingDB and (LazyFishingDB.fishingMode or pending.disable or LazyFishingDB.savedGear) then
         ns.ClearFishingBindings()
+        ns.channeling = false
     end
 end
 
@@ -339,6 +356,7 @@ local function OnChannelStart(_, unit, _, spellID)
     end
     if isFish then
         ns.recentFishingChannel = true
+        ns.channeling = true
         if LazyFishingDB.fishingMode then
             ns.ApplyFishingBindings()
         end
@@ -350,6 +368,7 @@ local function OnChannelStop(_, unit)
     if unit ~= "player" then
         return
     end
+    ns.channeling = false
     if LazyFishingDB.fishingMode then
         ns.ApplyFishingBindings()
         ns.RefreshSecureAction()
@@ -396,6 +415,14 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
         end
     elseif event == "SKILL_LINES_CHANGED" then
         ns.UpdateBar()
+    elseif event == "GLOBAL_MOUSE_DOWN" then
+        ns.OnGlobalMouseDown(...)
+    elseif event == "GLOBAL_MOUSE_UP" then
+        ns.OnGlobalMouseUp(...)
+    elseif event == "UPDATE_BINDINGS" then
+        if LazyFishingDB and LazyFishingDB.fishingMode then
+            ns.ApplyFishingBindings()
+        end
     end
 end)
 
@@ -412,3 +439,6 @@ eventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 eventFrame:RegisterEvent("LOOT_OPENED")
 eventFrame:RegisterEvent("SKILL_LINES_CHANGED")
 eventFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+eventFrame:RegisterEvent("UPDATE_BINDINGS")
+eventFrame:RegisterEvent("GLOBAL_MOUSE_DOWN")
+eventFrame:RegisterEvent("GLOBAL_MOUSE_UP")

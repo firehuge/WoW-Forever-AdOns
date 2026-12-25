@@ -41,10 +41,7 @@ function ns.ApplyFishingCVars()
     end
     SetCVar("SoftTargetInteract", "3")
     SetCVar("SoftTargetIconGameObject", "1")
-    local range = GetCVar("SoftTargetInteractRange")
-    if not range or tonumber(range) == nil or tonumber(range) < 20 then
-        SetCVar("SoftTargetInteractRange", "45")
-    end
+    SetCVar("SoftTargetInteractRange", "60")
     if LazyFishingDB.focusSplashSound then
         ns.ApplyFocusSplashSound()
     else
