@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="LAZYGUILDINVITE_COPYBOX" header="LAZYGUILDINVITE" category="ADDONS">
+        LazyGuildInvite_OpenCopyBox()
+    </Binding>
+</Bindings>

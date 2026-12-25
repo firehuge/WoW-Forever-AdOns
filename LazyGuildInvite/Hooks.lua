@@ -34,9 +34,11 @@ function LGI:ParsePlayerLink(link)
 end
 
 function LGI:CapturePlayerLink(link, button)
-  -- Shift-click inserts the name into chat; still select the player.
-  -- Left-click (whisper) and right-click (menu) both select the name.
-  if button and button ~= "LeftButton" and button ~= "RightButton" then
+  -- Left-click selects the player. Whisper and other chat-link behavior stay intact.
+  if button and button ~= "LeftButton" then
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() then
     return
   end
   local name = self:ParsePlayerLink(link)

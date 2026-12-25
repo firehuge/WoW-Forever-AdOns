@@ -16,7 +16,7 @@ Full command list: [LazyFishing/README.md](LazyFishing/README.md)
 
 ## LazyGuildInvite
 
-Guild invites from chat names, targets, and a floating Invite button. Main command: `/lgi`
+Forever-compliant guild invites with a floating Invite button and Copy Box. Flow: `Click player → Click Invite → Ctrl+C → Enter → Ctrl+V → Enter`. Main command: `/lgi`
 
 ```
 https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyGuildInvite-forever.zip
