@@ -44,6 +44,16 @@ https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyChat-
 
 Full command list: [LazyChat/README.md](LazyChat/README.md)
 
+## LazyEmote
+
+Compact 4-favorite emote bar plus a searchable browser of official `DoEmote` tokens. Main command: `/le`
+
+```
+https://github.com/firehuge/WoW-Forever-AdOns/releases/latest/download/LazyEmote-forever.zip
+```
+
+Full command list: [LazyEmote/README.md](LazyEmote/README.md)
+
 ## How to install in WowUp.io
 
 1. Open **WowUp** and select **World of Warcraft: Forever** in the top game-version dropdown.
