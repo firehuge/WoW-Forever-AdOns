@@ -4,11 +4,10 @@ on:
   push:
     tags:
       - "v*"
-      - "lazyfishing-v*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to package (defaults to LazyFishing.toc)"
+        description: "Version to package (defaults to the addon TOC version)"
         required: false
         type: string
 
@@ -33,12 +32,16 @@ jobs:
           else
             version="$(grep -m1 '^## Version:' LazyFishing/LazyFishing.toc | awk '{print $3}' | tr -d '\r')"
           fi
-          version="${version#lazyfishing-v}"
           version="${version#v}"
+          if [[ -z "${version}" ]]; then
+            echo "Unable to resolve a version" >&2
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
           echo "Packaging version ${version}"
 
-      - name: Build Forever zips
+      - name: Build per-addon Forever zips
         run: |
           chmod +x scripts/package-release.sh
           scripts/package-release.sh "${{ steps.version.outputs.version }}" "$PWD/.release"
@@ -46,13 +49,22 @@ jobs:
           for zip in .release/*-forever.zip; do
             echo "Inspecting ${zip}"
             unzip -l "$zip"
-            unzip -l "$zip" | grep -q 'LazyFishing/LazyFishing.toc'
           done
 
       - name: Create GitHub release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          files: .release/*-forever.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: Create GitHub release from workflow dispatch
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
           files: .release/*-forever.zip
           generate_release_notes: true
           fail_on_unmatched_files: true
