@@ -2,9 +2,13 @@ local _, ns = ...
 
 local bindingOwner
 local castButton
+local lureButton
+local cookButton
 local listeningForKey = false
 local lastRightClick = 0
 local DOUBLE_CLICK_WINDOW = 0.40
+ns.applyingLureName = nil
+ns.applyingLureUntil = 0
 
 local function GetKeybind()
     local key = LazyFishingDB and LazyFishingDB.keybind
@@ -72,18 +76,88 @@ function ns.FindBestLure()
     return best
 end
 
+function ns.GetUsableLures()
+    local skillLevel = ns.GetFishingSkill()
+    local list = {}
+    for i = 1, #ns.KNOWN_LURES do
+        local lure = ns.KNOWN_LURES[i]
+        local count = 0
+        if C_Item and C_Item.GetItemCount then
+            count = C_Item.GetItemCount(lure.id) or 0
+        end
+        if count > 0 then
+            local bag, slot = ns.FindBagItemLocation(lure.id)
+            list[#list + 1] = {
+                id = lure.id,
+                name = lure.name,
+                bonus = lure.bonus,
+                reqSkill = lure.reqSkill,
+                duration = lure.duration,
+                count = count,
+                bag = bag,
+                slot = slot,
+                usable = skillLevel >= lure.reqSkill,
+            }
+        end
+    end
+    return list
+end
+
+function ns.GetChosenLure()
+    local preferred = LazyFishingDB and LazyFishingDB.preferredLureID
+    if preferred then
+        local skillLevel = ns.GetFishingSkill()
+        local known = ns.LURE_BY_ID[preferred]
+        if known and skillLevel >= known.reqSkill then
+            local count = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(preferred) or 0
+            if count > 0 then
+                local bag, slot = ns.FindBagItemLocation(preferred)
+                return {
+                    id = known.id,
+                    name = known.name,
+                    bonus = known.bonus,
+                    reqSkill = known.reqSkill,
+                    duration = known.duration,
+                    bag = bag,
+                    slot = slot,
+                }
+            end
+        end
+    end
+    return ns.FindBestLure()
+end
+
+local function BuildLureMacro(lure)
+    if not lure then
+        return nil
+    end
+    if lure.bag and lure.slot then
+        return string.format("/use %d %d\n/use %d\n/click StaticPopup1Button1", lure.bag, lure.slot, ns.SLOT_MAINHAND)
+    end
+    return string.format("/use item:%d\n/use %d\n/click StaticPopup1Button1", lure.id, ns.SLOT_MAINHAND)
+end
+
 local function BuildCastMacro()
     local fishingName = ns.GetFishingSpellName()
     if LazyFishingDB.autoLure and ns.IsFishingPole(GetInventoryItemID("player", ns.SLOT_MAINHAND)) and not ns.HasActiveLure() then
-        local lure = ns.FindBestLure()
-        if lure then
-            if lure.bag and lure.slot then
-                return string.format("/use %d %d\n/use %d\n/click StaticPopup1Button1", lure.bag, lure.slot, ns.SLOT_MAINHAND)
-            end
-            return string.format("/use item:%d\n/use %d\n/click StaticPopup1Button1", lure.id, ns.SLOT_MAINHAND)
+        local lure = ns.GetChosenLure()
+        local macro = BuildLureMacro(lure)
+        if macro then
+            return macro
         end
     end
     return "/cast " .. fishingName
+end
+
+function ns.MarkApplyingLure(lure)
+    if lure and lure.name then
+        ns.applyingLureName = lure.name
+        ns.applyingLureUntil = GetTime() + 2.0
+    end
+end
+
+function ns.IsApplyingLure()
+    return ns.applyingLureName and GetTime() < (ns.applyingLureUntil or 0) and not ns.HasActiveLure()
 end
 
 function ns.RefreshSecureAction()
@@ -97,6 +171,28 @@ function ns.RefreshSecureAction()
     local macro = BuildCastMacro()
     castButton:SetAttribute("type", "macro")
     castButton:SetAttribute("macrotext", macro)
+
+    if lureButton then
+        local lure = ns.GetChosenLure()
+        local lureMacro = BuildLureMacro(lure)
+        if lureMacro and ns.IsFishingPole(GetInventoryItemID("player", ns.SLOT_MAINHAND)) then
+            lureButton:SetAttribute("type", "macro")
+            lureButton:SetAttribute("macrotext", lureMacro)
+        else
+            lureButton:SetAttribute("type", "macro")
+            lureButton:SetAttribute("macrotext", "/stopmacro")
+        end
+    end
+
+    if cookButton then
+        if ns.KnowsCampfire() then
+            cookButton:SetAttribute("type", "spell")
+            cookButton:SetAttribute("spell", ns.CAMPFIRE_SPELL_ID)
+        else
+            cookButton:SetAttribute("type", "macro")
+            cookButton:SetAttribute("macrotext", "/stopmacro")
+        end
+    end
     ns.UpdateBar()
 end
 
@@ -157,8 +253,10 @@ end
 function ns.StartKeybindCapture()
     listeningForKey = true
     ns.Print("Press a key to bind as the Fishing Key (Esc to cancel).")
+    if ns.SetKeybindButtonLabel then
+        ns.SetKeybindButtonLabel("Press a key...")
+    end
     if ns.bar and ns.bar.keybindButton then
-        ns.bar.keybindButton:SetText("Press a key...")
         ns.bar.keybindButton:EnableKeyboard(true)
     end
 end
@@ -232,6 +330,9 @@ function ns.CreateSecureButtons()
     castButton:SetAttribute("type", "macro")
     castButton:SetAttribute("macrotext", "/cast Fishing")
     castButton:SetScript("PostClick", function()
+        if LazyFishingDB and LazyFishingDB.autoLure and not ns.HasActiveLure() then
+            ns.MarkApplyingLure(ns.GetChosenLure())
+        end
         C_Timer.After(0.15, function()
             if LazyFishingDB and LazyFishingDB.fishingMode then
                 ns.RefreshSecureAction()
@@ -240,6 +341,30 @@ function ns.CreateSecureButtons()
         end)
     end)
     ns.castButton = castButton
+
+    lureButton = CreateFrame("Button", "LazyFishingLureButton", UIParent, "SecureActionButtonTemplate")
+    lureButton:SetSize(1, 1)
+    lureButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, -20)
+    lureButton:RegisterForClicks("AnyUp", "AnyDown")
+    lureButton:SetAttribute("type", "macro")
+    lureButton:SetAttribute("macrotext", "/stopmacro")
+    lureButton:SetScript("PostClick", function()
+        ns.MarkApplyingLure(ns.GetChosenLure())
+        C_Timer.After(0.2, function()
+            if LazyFishingDB and LazyFishingDB.fishingMode then
+                ns.RefreshSecureAction()
+            end
+        end)
+    end)
+    ns.lureButton = lureButton
+
+    cookButton = CreateFrame("Button", "LazyFishingCookButton", UIParent, "SecureActionButtonTemplate")
+    cookButton:SetSize(1, 1)
+    cookButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, -40)
+    cookButton:RegisterForClicks("AnyUp", "AnyDown")
+    cookButton:SetAttribute("type", "spell")
+    cookButton:SetAttribute("spell", ns.CAMPFIRE_SPELL_ID)
+    ns.cookButton = cookButton
 
     if WorldFrame then
         WorldFrame:HookScript("OnMouseDown", OnWorldMouseDown)
@@ -252,4 +377,51 @@ function ns.HandleBarKey(key)
         return true
     end
     return false
+end
+
+function ns.ApplyBestLureNow()
+    if InCombatLockdown() then
+        ns.Print("Cannot apply a lure during combat.")
+        return
+    end
+    if not ns.IsFishingPole(GetInventoryItemID("player", ns.SLOT_MAINHAND)) then
+        ns.Print("Equip a fishing pole before applying a lure.")
+        return
+    end
+    local lure = ns.GetChosenLure()
+    if not lure then
+        ns.Print("No usable lure found in your bags.")
+        return
+    end
+    ns.RefreshSecureAction()
+    if lureButton then
+        lureButton:Click("LeftButton")
+    end
+end
+
+function ns.OpenCookingOrCampfire()
+    if InCombatLockdown() then
+        ns.Print("Cannot cook or drop a campfire during combat.")
+        return
+    end
+    if ns.KnowsCampfire() and cookButton then
+        cookButton:Click("LeftButton")
+        return
+    end
+    ns.OpenCookingWindow()
+end
+
+function ns.OpenCookingWindow()
+    local skillLine = ns.GetCookingSkillLineID()
+    if C_TradeSkillUI and C_TradeSkillUI.OpenTradeSkill then
+        local opened = C_TradeSkillUI.OpenTradeSkill(skillLine)
+        if opened then
+            return
+        end
+        if skillLine ~= 2550 then
+            C_TradeSkillUI.OpenTradeSkill(2550)
+            return
+        end
+    end
+    ns.Print("Cooking is not available yet. Learn Cooking to open the window.")
 end

@@ -67,15 +67,24 @@ ns.SAVED_CVARS = {
     "Sound_MasterVolume",
 }
 
+ns.CAMPFIRE_SPELL_ID = 818
+ns.COOKING_SPELL_ID = 2550
+ns.COOKING_SKILL_LINE_FALLBACK = 185
+
 ns.DEFAULTS = {
     fishingMode = false,
     autoLure = true,
+    autoLoot = true,
     doubleRightClick = true,
     focusSplashSound = true,
     autoEquipHatBoots = true,
+    preferredLureID = nil,
     keybind = "SPACE",
     barPoint = { "CENTER", nil, "CENTER", 0, -180 },
     savedGear = nil,
     savedCVars = nil,
     sessionCatches = 0,
+    sessionCatchLog = {},
+    caughtFishIDs = {},
+    ahPrices = {},
 }

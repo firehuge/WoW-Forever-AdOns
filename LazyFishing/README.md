@@ -48,7 +48,17 @@ Shift+Space still jumps while Spacebar is the Fishing Key. You can also rebind f
 
 ## Fishing Bar
 
-The bar shows the equipped pole, active lure and remaining time, Fishing skill, the current Fishing Key, Auto-Lure / Double Right-Click / Focus Splash toggles, and session catches plus duration. Drag it to move it. Preferences persist in SavedVariables.
+The compact bar shows Fishing rank and skill, live cast status, and the current Fishing Key. The red **X** turns `/fish` off. Drag the bar to move it.
+
+Five icon buttons sit under the bar:
+
+- **Pole / Gear** — equipped pole, saved combat weapons, swap or restore
+- **Lures** — left-click applies the chosen lure; right-click opens Auto-Lure and lure choice
+- **Campfire / Cooking** — drops Basic Campfire if known, or opens Cooking
+- **Session Tracker** — catches, catch breakdown, session duration, and bag fish vendor/AH value
+- **Settings** — Auto-Lure, Double Right-Click, Focus Splash Sound, Auto-Loot, Rebind Key, Reset Position
+
+Preferences persist in SavedVariables.
 
 ## Manual install
 

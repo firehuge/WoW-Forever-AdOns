@@ -34,7 +34,11 @@ function ns.ApplyFishingCVars()
         ns.pending.refresh = true
         return
     end
-    SetCVar("autoLootDefault", "1")
+    if LazyFishingDB.autoLoot then
+        SetCVar("autoLootDefault", "1")
+    elseif LazyFishingDB.savedCVars then
+        SetCVar("autoLootDefault", LazyFishingDB.savedCVars.autoLootDefault)
+    end
     SetCVar("SoftTargetInteract", "3")
     SetCVar("SoftTargetIconGameObject", "1")
     local range = GetCVar("SoftTargetInteractRange")
@@ -80,6 +84,22 @@ function ns.RestoreCVars(keepSaved)
     end
     if not keepSaved then
         LazyFishingDB.savedCVars = nil
+    end
+end
+
+function ns.SetAutoLoot(enabled)
+    LazyFishingDB.autoLoot = enabled and true or false
+    if not LazyFishingDB.fishingMode then
+        return
+    end
+    if InCombatLockdown() then
+        ns.pending.refresh = true
+        return
+    end
+    if LazyFishingDB.autoLoot then
+        SetCVar("autoLootDefault", "1")
+    elseif LazyFishingDB.savedCVars then
+        SetCVar("autoLootDefault", LazyFishingDB.savedCVars.autoLootDefault)
     end
 end
 

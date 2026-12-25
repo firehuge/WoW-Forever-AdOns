@@ -12,7 +12,9 @@ Data.lua
 Core.lua
 CVars.lua
 Gear.lua
+Fish.lua
 Actions.lua
 HUD.lua
+Popovers.lua
 Slash.lua
 Bindings.xml

@@ -64,6 +64,51 @@ function ns.GetFishingSkill()
     return 0, 0, 0
 end
 
+function ns.GetFishingRankName()
+    local _, maxSkillLevel = ns.GetFishingSkill()
+    if maxSkillLevel <= 0 then
+        return "Fishing"
+    elseif maxSkillLevel <= 75 then
+        return "Apprentice"
+    elseif maxSkillLevel <= 150 then
+        return "Journeyman"
+    elseif maxSkillLevel <= 225 then
+        return "Expert"
+    elseif maxSkillLevel <= 300 then
+        return "Artisan"
+    end
+    return "Master"
+end
+
+function ns.FormatKeybind(key)
+    key = key or "SPACE"
+    if key == "SPACE" then
+        return "Space"
+    end
+    key = string.gsub(key, "BUTTON1", "Mouse1")
+    key = string.gsub(key, "BUTTON2", "Mouse2")
+    key = string.gsub(key, "BUTTON3", "Mouse3")
+    return key
+end
+
+function ns.GetCookingSkillLineID()
+    local _, _, _, _, cookingIndex = GetProfessions()
+    if cookingIndex then
+        local _, _, _, _, _, _, skillLine = GetProfessionInfo(cookingIndex)
+        if skillLine then
+            return skillLine
+        end
+    end
+    return ns.COOKING_SKILL_LINE_FALLBACK
+end
+
+function ns.KnowsCampfire()
+    if C_SpellBook and C_SpellBook.IsSpellKnown then
+        return C_SpellBook.IsSpellKnown(ns.CAMPFIRE_SPELL_ID)
+    end
+    return false
+end
+
 function ns.IsFishingChannel()
     if not UnitChannelInfo then
         return false
@@ -103,6 +148,35 @@ function ns.FormatDuration(seconds)
     return string.format("%d:%02d", mins, secs)
 end
 
+function ns.RecordSessionLoot()
+    local db = LazyFishingDB
+    db.sessionCatchLog = db.sessionCatchLog or {}
+    if not GetNumLootItems or not GetLootSlotInfo then
+        return
+    end
+    local count = GetNumLootItems() or 0
+    for slot = 1, count do
+        local _, name, quantity = GetLootSlotInfo(slot)
+        if type(name) == "table" then
+            quantity = name.quantity
+            name = name.name
+        end
+        if name and name ~= "" then
+            db.sessionCatchLog[name] = (db.sessionCatchLog[name] or 0) + (quantity or 1)
+        end
+        local link = GetLootSlotLink and GetLootSlotLink(slot)
+        local itemID
+        if link and C_Item and C_Item.GetItemInfoInstant then
+            itemID = C_Item.GetItemInfoInstant(link)
+        elseif link then
+            itemID = tonumber(string.match(link, "item:(%d+)"))
+        end
+        if itemID then
+            ns.RememberCaughtFish(itemID)
+        end
+    end
+end
+
 local function ApplyEnable()
     local db = LazyFishingDB
     ns.SaveCombatGear()
@@ -113,6 +187,7 @@ local function ApplyEnable()
     if not sessionStart then
         sessionStart = GetTime()
         db.sessionCatches = db.sessionCatches or 0
+        db.sessionCatchLog = db.sessionCatchLog or {}
     end
     ns.ApplyFishingBindings()
     ns.RefreshSecureAction()
@@ -208,6 +283,7 @@ local function OnAddonLoaded(name)
     ns.CreateSecureButtons()
     ns.CreateBar()
     ns.RegisterSettings()
+    ns.InitAuctionCache()
 end
 
 local function OnPlayerLogin()
@@ -305,10 +381,17 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
         if LazyFishingDB and LazyFishingDB.fishingMode then
             ns.RefreshSecureAction()
             ns.UpdateBar()
+        elseif ns.IsSessionPopoverShown and ns.IsSessionPopoverShown() then
+            ns.UpdatePopovers()
+        end
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        if ns.IsSessionPopoverShown and ns.IsSessionPopoverShown() then
+            ns.UpdatePopovers()
         end
     elseif event == "LOOT_OPENED" then
         if LazyFishingDB and LazyFishingDB.fishingMode and ns.recentFishingChannel then
             LazyFishingDB.sessionCatches = (LazyFishingDB.sessionCatches or 0) + 1
+            ns.RecordSessionLoot()
             ns.UpdateBar()
         end
     elseif event == "SKILL_LINES_CHANGED" then
@@ -328,3 +411,4 @@ eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 eventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 eventFrame:RegisterEvent("LOOT_OPENED")
 eventFrame:RegisterEvent("SKILL_LINES_CHANGED")
+eventFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
